@@ -235,7 +235,7 @@ function reports_get_category_breakdown(PDO $pdo, ?int $divisionId, string $star
                 COUNT(e.id) AS transaction_count,
                 COALESCE(AVG(e.amount), 0.00) AS avg_amount
             FROM expenses e
-            INNER JOIN categories c ON e.category_id = c.id
+            INNER JOIN expense_categories c ON e.category_id = c.id
             INNER JOIN divisions d ON e.division_id = d.id
             WHERE {$where}
             GROUP BY e.category_id, c.category_name, d.name, e.division_id
@@ -576,8 +576,8 @@ function reports_get_expenses_register(
                     e.created_at
                 FROM expenses e
                 INNER JOIN divisions d ON e.division_id = d.id
-                INNER JOIN categories c ON e.category_id = c.id
-                LEFT JOIN subcategories s ON e.subcategory_id = s.id
+                INNER JOIN expense_categories c ON e.category_id = c.id
+                LEFT JOIN expense_subcategories s ON e.subcategory_id = s.id
                 WHERE {$whereClause}
                 ORDER BY {$sortCol} {$sortDir}, e.id DESC
                 LIMIT :limit OFFSET :offset";

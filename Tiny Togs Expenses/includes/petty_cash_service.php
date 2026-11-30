@@ -322,7 +322,7 @@ function get_petty_cash_ledger_paginated(array $filters = [], int $limit = 20, i
         FROM ledger l
         LEFT JOIN divisions d ON d.id = l.division_id
         LEFT JOIN expenses e ON e.id = l.expense_id
-        LEFT JOIN categories c ON c.id = e.category_id
+        LEFT JOIN expense_categories c ON c.id = e.category_id
         {$whereClause}
         ORDER BY l.transaction_date DESC, l.id DESC
         LIMIT :limit OFFSET :offset

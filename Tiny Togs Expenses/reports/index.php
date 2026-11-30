@@ -55,7 +55,7 @@ $perPage = 25;
 
 // Load divisions and categories for filter dropdowns
 $divisions = reports_get_divisions($pdo);
-$categoriesStmt = $pdo->prepare("SELECT id, division_id, category_name FROM categories WHERE is_active = 1 ORDER BY category_name ASC");
+$categoriesStmt = $pdo->prepare("SELECT id, division_id, category_name FROM expense_categories WHERE is_active = 1 ORDER BY category_name ASC");
 $categoriesStmt->execute();
 $allCategories = $categoriesStmt->fetchAll();
 

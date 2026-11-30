@@ -93,7 +93,7 @@ function validate_expense_input(array $input, int $divisionId = 1): array {
     $db = getDb();
     $stmtCat = $db->prepare("
         SELECT id, category_name 
-        FROM categories 
+        FROM expense_categories 
         WHERE id = :id AND division_id = :div AND is_active = 1 
         LIMIT 1
     ");
@@ -586,8 +586,8 @@ function get_shop_expenses_paginated(int $divisionId, array $filters = [], int $
             c.category_name,
             s.subcategory_name
         FROM expenses e
-        INNER JOIN categories c ON c.id = e.category_id
-        LEFT JOIN subcategories s ON s.id = e.subcategory_id
+        INNER JOIN expense_categories c ON c.id = e.category_id
+        LEFT JOIN expense_subcategories s ON s.id = e.subcategory_id
         WHERE {$whereSql}
         ORDER BY e.expense_date DESC, e.id DESC
         LIMIT :limit OFFSET :offset
@@ -674,8 +674,8 @@ function get_shop_expense_by_id(int $expenseId, int $divisionId = 1): ?array {
             c.category_name,
             s.subcategory_name
         FROM expenses e
-        INNER JOIN categories c ON c.id = e.category_id
-        LEFT JOIN subcategories s ON s.id = e.subcategory_id
+        INNER JOIN expense_categories c ON c.id = e.category_id
+        LEFT JOIN expense_subcategories s ON s.id = e.subcategory_id
         WHERE e.id = :id AND e.division_id = :div AND e.deleted_at IS NULL
         LIMIT 1
     ");

@@ -85,8 +85,8 @@ $stmtExpenses = $db->prepare("
         c.category_name,
         s.subcategory_name
     FROM expenses e
-    INNER JOIN categories c ON c.id = e.category_id
-    LEFT JOIN subcategories s ON s.id = e.subcategory_id
+    INNER JOIN expense_categories c ON c.id = e.category_id
+    LEFT JOIN expense_subcategories s ON s.id = e.subcategory_id
     WHERE e.division_id = :div AND e.deleted_at IS NULL
     ORDER BY e.expense_date DESC, e.id DESC
     LIMIT 10 OFFSET 0

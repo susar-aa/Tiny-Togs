@@ -202,7 +202,7 @@ function get_expense_edit_history(PDO $pdo, int $expenseId): array {
                 a.new_values,
                 a.created_at
             FROM audit_logs a
-            LEFT JOIN users u ON a.user_id = u.id
+            LEFT JOIN expense_users u ON a.user_id = u.id
             LEFT JOIN divisions d ON a.division_id = d.id
             WHERE a.table_name = 'expenses' 
               AND a.record_id = :expense_id
@@ -305,7 +305,7 @@ function get_audit_logs_paginated(PDO $pdo, array $filters = [], int $page = 1, 
                     a.new_values,
                     a.created_at
                 FROM audit_logs a
-                LEFT JOIN users u ON a.user_id = u.id
+                LEFT JOIN expense_users u ON a.user_id = u.id
                 LEFT JOIN divisions d ON a.division_id = d.id
                 WHERE {$whereClause}
                 ORDER BY a.created_at DESC, a.id DESC

@@ -90,7 +90,7 @@ if (!empty($paymentMethod)) {
     $filterParts[] = 'Method: ' . $paymentMethod;
 }
 if ($categoryId > 0) {
-    $catStmt = $pdo->prepare("SELECT category_name FROM categories WHERE id = :id");
+    $catStmt = $pdo->prepare("SELECT category_name FROM expense_categories WHERE id = :id");
     $catStmt->execute(['id' => $categoryId]);
     $catName = $catStmt->fetchColumn();
     if ($catName) {

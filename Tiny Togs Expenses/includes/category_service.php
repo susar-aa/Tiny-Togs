@@ -46,8 +46,8 @@ function get_categories_for_division(int $divisionId, bool $activeOnly = false, 
             c.updated_at,
             COUNT(DISTINCT s.id) AS subcategory_count,
             COUNT(DISTINCT e.id) AS expense_usage_count
-        FROM categories c
-        LEFT JOIN subcategories s ON s.category_id = c.id
+        FROM expense_categories c
+        LEFT JOIN expense_subcategories s ON s.category_id = c.id
         LEFT JOIN expenses e ON e.category_id = c.id AND e.deleted_at IS NULL
         WHERE {$whereSql}
         GROUP BY c.id, c.division_id, c.category_name, c.is_active, c.created_at, c.updated_at
@@ -85,7 +85,7 @@ function create_category(int $divisionId, string $categoryName): array {
 
     // Check for duplicate category name within the same division
     $stmtDup = $db->prepare("
-        SELECT id FROM categories 
+        SELECT id FROM expense_categories 
         WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND is_active = 1
         LIMIT 1
     ");
@@ -97,7 +97,7 @@ function create_category(int $divisionId, string $categoryName): array {
     $db->beginTransaction();
     try {
         $stmt = $db->prepare("
-            INSERT INTO categories (division_id, category_name, is_active, created_at) 
+            INSERT INTO expense_categories (division_id, category_name, is_active, created_at) 
             VALUES (:div, :name, 1, NOW())
         ");
         $stmt->execute([':div' => $divisionId, ':name' => $name]);
@@ -136,7 +136,7 @@ function update_category(int $categoryId, string $categoryName, int $isActive): 
     $db = getDb();
 
     // Fetch existing category
-    $stmtExist = $db->prepare("SELECT id, division_id, category_name, is_active FROM categories WHERE id = :id LIMIT 1");
+    $stmtExist = $db->prepare("SELECT id, division_id, category_name, is_active FROM expense_categories WHERE id = :id LIMIT 1");
     $stmtExist->execute([':id' => $categoryId]);
     $old = $stmtExist->fetch();
 
@@ -149,7 +149,7 @@ function update_category(int $categoryId, string $categoryName, int $isActive): 
     // Check duplicate name within the division if active
     if ($activeVal === 1) {
         $stmtDup = $db->prepare("
-            SELECT id FROM categories 
+            SELECT id FROM expense_categories 
             WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
             LIMIT 1
         ");
@@ -162,7 +162,7 @@ function update_category(int $categoryId, string $categoryName, int $isActive): 
     $db->beginTransaction();
     try {
         $stmtUpdate = $db->prepare("
-            UPDATE categories 
+            UPDATE expense_categories 
             SET category_name = :name, is_active = :active, updated_at = NOW() 
             WHERE id = :id
         ");
@@ -195,7 +195,7 @@ function update_category(int $categoryId, string $categoryName, int $isActive): 
 function toggle_category_status(int $categoryId): array {
     $db = getDb();
 
-    $stmt = $db->prepare("SELECT id, category_name, is_active, division_id FROM categories WHERE id = :id LIMIT 1");
+    $stmt = $db->prepare("SELECT id, category_name, is_active, division_id FROM expense_categories WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => $categoryId]);
     $cat = $stmt->fetch();
 
@@ -209,7 +209,7 @@ function toggle_category_status(int $categoryId): array {
     // If activating, check duplicate active category name
     if ($newStatus === 1) {
         $stmtDup = $db->prepare("
-            SELECT id FROM categories 
+            SELECT id FROM expense_categories 
             WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
             LIMIT 1
         ");
@@ -221,7 +221,7 @@ function toggle_category_status(int $categoryId): array {
 
     $db->beginTransaction();
     try {
-        $stmtUpdate = $db->prepare("UPDATE categories SET is_active = :status, updated_at = NOW() WHERE id = :id");
+        $stmtUpdate = $db->prepare("UPDATE expense_categories SET is_active = :status, updated_at = NOW() WHERE id = :id");
         $stmtUpdate->execute([':status' => $newStatus, ':id' => $categoryId]);
 
         log_audit_action('TOGGLE_CATEGORY_STATUS', 'categories', $categoryId, $cat, [
@@ -268,7 +268,7 @@ function get_subcategories_for_category(int $categoryId, bool $activeOnly = fals
             s.created_at, 
             s.updated_at,
             COUNT(e.id) AS expense_usage_count
-        FROM subcategories s
+        FROM expense_subcategories s
         LEFT JOIN expenses e ON e.subcategory_id = s.id AND e.deleted_at IS NULL
         WHERE {$whereSql}
         GROUP BY s.id, s.category_id, s.subcategory_name, s.is_active, s.created_at, s.updated_at
@@ -297,7 +297,7 @@ function create_subcategory(int $categoryId, string $subcategoryName): array {
     $db = getDb();
 
     // Verify parent category exists
-    $stmtCat = $db->prepare("SELECT id, division_id, category_name FROM categories WHERE id = :id LIMIT 1");
+    $stmtCat = $db->prepare("SELECT id, division_id, category_name FROM expense_categories WHERE id = :id LIMIT 1");
     $stmtCat->execute([':id' => $categoryId]);
     $cat = $stmtCat->fetch();
     if (!$cat) {
@@ -306,7 +306,7 @@ function create_subcategory(int $categoryId, string $subcategoryName): array {
 
     // Check duplicate subcategory name under the same parent category
     $stmtDup = $db->prepare("
-        SELECT id FROM subcategories 
+        SELECT id FROM expense_subcategories 
         WHERE category_id = :cat_id AND LOWER(subcategory_name) = LOWER(:name) AND is_active = 1
         LIMIT 1
     ");
@@ -318,7 +318,7 @@ function create_subcategory(int $categoryId, string $subcategoryName): array {
     $db->beginTransaction();
     try {
         $stmt = $db->prepare("
-            INSERT INTO subcategories (category_id, subcategory_name, is_active, created_at) 
+            INSERT INTO expense_subcategories (category_id, subcategory_name, is_active, created_at) 
             VALUES (:cat_id, :name, 1, NOW())
         ");
         $stmt->execute([':cat_id' => $categoryId, ':name' => $name]);
@@ -356,7 +356,7 @@ function update_subcategory(int $subcategoryId, string $subcategoryName, int $is
     $activeVal = ($isActive == 1) ? 1 : 0;
     $db = getDb();
 
-    $stmtExist = $db->prepare("SELECT id, category_id, subcategory_name, is_active FROM subcategories WHERE id = :id LIMIT 1");
+    $stmtExist = $db->prepare("SELECT id, category_id, subcategory_name, is_active FROM expense_subcategories WHERE id = :id LIMIT 1");
     $stmtExist->execute([':id' => $subcategoryId]);
     $old = $stmtExist->fetch();
     if (!$old) {
@@ -367,7 +367,7 @@ function update_subcategory(int $subcategoryId, string $subcategoryName, int $is
 
     if ($activeVal === 1) {
         $stmtDup = $db->prepare("
-            SELECT id FROM subcategories 
+            SELECT id FROM expense_subcategories 
             WHERE category_id = :cat_id AND LOWER(subcategory_name) = LOWER(:name) AND id != :id AND is_active = 1
             LIMIT 1
         ");
@@ -380,7 +380,7 @@ function update_subcategory(int $subcategoryId, string $subcategoryName, int $is
     $db->beginTransaction();
     try {
         $stmtUpdate = $db->prepare("
-            UPDATE subcategories 
+            UPDATE expense_subcategories 
             SET subcategory_name = :name, is_active = :active, updated_at = NOW() 
             WHERE id = :id
         ");
@@ -412,7 +412,7 @@ function update_subcategory(int $subcategoryId, string $subcategoryName, int $is
 function toggle_subcategory_status(int $subcategoryId): array {
     $db = getDb();
 
-    $stmt = $db->prepare("SELECT id, category_id, subcategory_name, is_active FROM subcategories WHERE id = :id LIMIT 1");
+    $stmt = $db->prepare("SELECT id, category_id, subcategory_name, is_active FROM expense_subcategories WHERE id = :id LIMIT 1");
     $stmt->execute([':id' => $subcategoryId]);
     $sub = $stmt->fetch();
     if (!$sub) {
@@ -424,7 +424,7 @@ function toggle_subcategory_status(int $subcategoryId): array {
 
     $db->beginTransaction();
     try {
-        $stmtUpdate = $db->prepare("UPDATE subcategories SET is_active = :status, updated_at = NOW() WHERE id = :id");
+        $stmtUpdate = $db->prepare("UPDATE expense_subcategories SET is_active = :status, updated_at = NOW() WHERE id = :id");
         $stmtUpdate->execute([':status' => $newStatus, ':id' => $subcategoryId]);
 
         log_audit_action('TOGGLE_SUBCATEGORY_STATUS', 'subcategories', $subcategoryId, $sub, [
@@ -458,8 +458,8 @@ function get_division_categories_tree(int $divisionId): array {
             c.category_name,
             s.id AS subcategory_id,
             s.subcategory_name
-        FROM categories c
-        LEFT JOIN subcategories s ON s.category_id = c.id AND s.is_active = 1
+        FROM expense_categories c
+        LEFT JOIN expense_subcategories s ON s.category_id = c.id AND s.is_active = 1
         WHERE c.division_id = :div AND c.is_active = 1
         ORDER BY c.category_name ASC, s.subcategory_name ASC
     ");

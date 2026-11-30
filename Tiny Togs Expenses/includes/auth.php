@@ -75,7 +75,7 @@ function check_login_rate_limit(string $ip): array {
     // Explicit column selection & indexed composite query
     $stmt = $db->prepare("
         SELECT COUNT(id) AS attempt_count, MAX(attempted_at) AS last_attempt 
-        FROM login_attempts 
+        FROM expense_login_attempts 
         WHERE ip_address = :ip AND attempted_at >= :cutoff
     ");
     $stmt->execute([
@@ -114,7 +114,7 @@ function check_login_rate_limit(string $ip): array {
 function record_failed_login(string $ip, string $username): void {
     $db = getDb();
     $stmt = $db->prepare("
-        INSERT INTO login_attempts (ip_address, username, attempted_at) 
+        INSERT INTO expense_login_attempts (ip_address, username, attempted_at) 
         VALUES (:ip, :username, NOW())
     ");
     $stmt->execute([
@@ -131,7 +131,7 @@ function record_failed_login(string $ip, string $username): void {
  */
 function clear_login_attempts(string $ip): void {
     $db = getDb();
-    $stmt = $db->prepare("DELETE FROM login_attempts WHERE ip_address = :ip");
+    $stmt = $db->prepare("DELETE FROM expense_login_attempts WHERE ip_address = :ip");
     $stmt->execute([':ip' => $ip]);
 }
 
@@ -160,7 +160,7 @@ function authenticate_user(string $username, string $password): array {
     // 2. Query user by username (Explicit columns)
     $stmt = $db->prepare("
         SELECT id, username, password_hash, full_name 
-        FROM users 
+        FROM expense_users 
         WHERE username = :username 
         LIMIT 1
     ");

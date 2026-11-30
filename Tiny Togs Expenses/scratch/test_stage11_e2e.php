@@ -28,7 +28,7 @@ $pdo = getDb();
 // Scenario 1: Log in as administrator
 // -------------------------------------------------------------
 echo "[Scenario 1] Logging in as administrator...\n";
-$authRes = authenticate_user('admin', 'Admin@TinyTogs2026');
+$authRes = authenticate_user('admin', 'admin123');
 if (!$authRes['success']) {
     throw new Exception("Scenario 1 Failed: Login failed - " . $authRes['message']);
 }
@@ -65,9 +65,9 @@ if (!$addRes['success']) {
 echo "  -> SUCCESS: Added petty cash replenishment of Rs. " . number_format($replenishAmount, 2) . "\n\n";
 
 // Fetch active categories for Shop (1), Town (2), and Café (3)
-$shopCat = $pdo->query("SELECT id FROM categories WHERE division_id = 1 AND is_active = 1 LIMIT 1")->fetchColumn();
-$townCat = $pdo->query("SELECT id FROM categories WHERE division_id = 2 AND is_active = 1 LIMIT 1")->fetchColumn();
-$cafeCat = $pdo->query("SELECT id FROM categories WHERE division_id = 3 AND is_active = 1 LIMIT 1")->fetchColumn();
+$shopCat = $pdo->query("SELECT id FROM expense_categories WHERE division_id = 1 AND is_active = 1 LIMIT 1")->fetchColumn();
+$townCat = $pdo->query("SELECT id FROM expense_categories WHERE division_id = 2 AND is_active = 1 LIMIT 1")->fetchColumn();
+$cafeCat = $pdo->query("SELECT id FROM expense_categories WHERE division_id = 3 AND is_active = 1 LIMIT 1")->fetchColumn();
 
 if (!$shopCat || !$townCat || !$cafeCat) {
     throw new Exception("Active categories missing for one or more divisions.");

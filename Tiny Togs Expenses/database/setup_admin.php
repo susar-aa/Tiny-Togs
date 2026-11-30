@@ -20,7 +20,7 @@ $isCli = (php_sapi_name() === 'cli');
 $db = getDb();
 
 // Check if any admin already exists
-$stmt = $db->query("SELECT id, username, full_name, created_at FROM users LIMIT 1");
+$stmt = $db->query("SELECT id, username, full_name, created_at FROM expense_users LIMIT 1");
 $existingUser = $stmt->fetch();
 
 $message = '';
@@ -43,7 +43,7 @@ if ($isCli) {
     $hash = password_hash($password, PASSWORD_DEFAULT);
 
     if ($existingUser) {
-        $update = $db->prepare("UPDATE users SET username = :username, password_hash = :hash, full_name = :name WHERE id = :id");
+        $update = $db->prepare("UPDATE expense_users SET username = :username, password_hash = :hash, full_name = :name WHERE id = :id");
         $update->execute([
             ':username' => $username,
             ':hash'     => $hash,
@@ -52,7 +52,7 @@ if ($isCli) {
         ]);
         echo "[SUCCESS] Existing administrator updated.\n";
     } else {
-        $insert = $db->prepare("INSERT INTO users (username, password_hash, full_name) VALUES (:username, :hash, :name)");
+        $insert = $db->prepare("INSERT INTO expense_users (username, password_hash, full_name) VALUES (:username, :hash, :name)");
         $insert->execute([
             ':username' => $username,
             ':hash'     => $hash,
@@ -84,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = password_hash($password, PASSWORD_DEFAULT);
 
             if ($existingUser) {
-                $update = $db->prepare("UPDATE users SET username = :username, password_hash = :hash, full_name = :name WHERE id = :id");
+                $update = $db->prepare("UPDATE expense_users SET username = :username, password_hash = :hash, full_name = :name WHERE id = :id");
                 $update->execute([
                     ':username' => $username,
                     ':hash'     => $hash,
@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $message = "Administrator '{$username}' updated successfully! You may now sign in.";
             } else {
-                $insert = $db->prepare("INSERT INTO users (username, password_hash, full_name) VALUES (:username, :hash, :name)");
+                $insert = $db->prepare("INSERT INTO expense_users (username, password_hash, full_name) VALUES (:username, :hash, :name)");
                 $insert->execute([
                     ':username' => $username,
                     ':hash'     => $hash,

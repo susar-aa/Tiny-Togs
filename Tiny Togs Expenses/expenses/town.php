@@ -97,7 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // -------------------------------------------------------------------------
 $stmtCats = $db->prepare("
     SELECT id, category_name 
-    FROM categories 
+    FROM expense_categories 
     WHERE division_id = :div AND is_active = 1 
     ORDER BY category_name ASC
 ");

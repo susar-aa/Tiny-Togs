@@ -216,7 +216,7 @@ function get_category_breakdown(string $startDate, string $endDate, int $divisio
             d.name AS division_name,
             COALESCE(SUM(e.amount), 0.00) AS total_amount,
             COUNT(e.id) AS expense_count
-        FROM categories c
+        FROM expense_categories c
         INNER JOIN divisions d ON d.id = c.division_id
         LEFT JOIN expenses e ON e.category_id = c.id 
             AND e.deleted_at IS NULL 
@@ -268,8 +268,8 @@ function get_recent_expenses(int $limit = 10, int $offset = 0): array {
             s.subcategory_name
         FROM expenses e
         INNER JOIN divisions d ON d.id = e.division_id
-        INNER JOIN categories c ON c.id = e.category_id
-        LEFT JOIN subcategories s ON s.id = e.subcategory_id
+        INNER JOIN expense_categories c ON c.id = e.category_id
+        LEFT JOIN expense_subcategories s ON s.id = e.subcategory_id
         WHERE e.deleted_at IS NULL
         ORDER BY e.expense_date DESC, e.id DESC
         LIMIT :limit OFFSET :offset

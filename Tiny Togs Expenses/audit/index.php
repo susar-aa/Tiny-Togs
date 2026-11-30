@@ -65,7 +65,7 @@ $stmtStats = $pdo->query("
         COUNT(id) AS total_all,
         COUNT(CASE WHEN table_name = 'expenses' THEN 1 END) AS total_expenses,
         COUNT(CASE WHEN table_name IN ('petty_cash_transactions', 'petty_cash_settings') THEN 1 END) AS total_petty_cash,
-        COUNT(CASE WHEN table_name IN ('categories', 'subcategories') THEN 1 END) AS total_categories
+        COUNT(CASE WHEN table_name IN ('categories', 'subcategories', 'expense_categories', 'expense_subcategories') THEN 1 END) AS total_categories
     FROM audit_logs
 ");
 $stats = $stmtStats->fetch() ?: ['total_all' => 0, 'total_expenses' => 0, 'total_petty_cash' => 0, 'total_categories' => 0];
