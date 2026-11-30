@@ -125,8 +125,16 @@ $pageTitle = 'Sign In';
                 </button>
             </div>
 
-            <div class="text-center text-muted small">
+            <div class="text-center text-muted small mb-3">
                 <span>Authorized personnel only &bull; Divisions: Shop, Town, Caf&eacute;</span>
+            </div>
+
+            <div class="text-center pt-2 border-top">
+                <a href="https://www.trycurtiss.com" target="_blank" rel="noopener noreferrer" class="badge bg-light text-dark border py-2 px-3 text-decoration-none rounded-pill d-inline-flex align-items-center gap-2" style="font-size: 0.78rem;">
+                    <i class="bi bi-layers-fill text-primary"></i>
+                    <span>Designed &amp; Developed with <strong>CURTISS</strong> &bull; www.trycurtiss.com</span>
+                    <i class="bi bi-box-arrow-up-right text-muted" style="font-size: 0.7rem;"></i>
+                </a>
             </div>
         </form>
     </div>

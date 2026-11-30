@@ -7,35 +7,7 @@
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/functions.php';
-
-/**
- * Record an entry into audit_logs table
- *
- * @param string $action
- * @param string $tableName
- * @param int $recordId
- * @param mixed $oldValues
- * @param mixed $newValues
- * @return void
- */
-function log_audit_action(string $action, string $tableName, int $recordId, $oldValues = null, $newValues = null): void {
-    $db = getDb();
-    $userId = $_SESSION['user_id'] ?? null;
-
-    $stmt = $db->prepare("
-        INSERT INTO audit_logs (user_id, action, table_name, record_id, old_values, new_values, created_at)
-        VALUES (:user_id, :action, :table_name, :record_id, :old_values, :new_values, NOW())
-    ");
-
-    $stmt->execute([
-        ':user_id'    => $userId,
-        ':action'     => $action,
-        ':table_name' => $tableName,
-        ':record_id'  => $recordId,
-        ':old_values' => ($oldValues !== null) ? json_encode($oldValues, JSON_UNESCAPED_UNICODE) : null,
-        ':new_values' => ($newValues !== null) ? json_encode($newValues, JSON_UNESCAPED_UNICODE) : null,
-    ]);
-}
+require_once __DIR__ . '/audit_service.php';
 
 /**
  * Get available petty cash balance, optionally excluding an existing expense deduction

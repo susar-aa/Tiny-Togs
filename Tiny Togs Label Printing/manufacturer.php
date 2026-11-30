@@ -5,7 +5,7 @@ error_reporting(E_ALL);
 
 $host = 'localhost';
 $dbname = 'tiny_togs';
-$username = 'suzxlabs';
+$username = 'tiny_togs';
 $password = 'Susara@200611003614';
 
 if (!class_exists('PDO')) {

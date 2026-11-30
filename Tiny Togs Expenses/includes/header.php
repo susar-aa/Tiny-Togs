@@ -8,7 +8,8 @@ require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 
-$pageTitle = $pageTitle ?? APP_NAME;
+$appDisplayName = function_exists('get_setting') ? get_setting('app_name', APP_NAME) : APP_NAME;
+$pageTitle = $pageTitle ?? $appDisplayName;
 $user = current_user();
 ?>
 <!DOCTYPE html>
@@ -56,6 +57,26 @@ $user = current_user();
                         <i class="bi bi-wallet2 me-1"></i> Shared Petty Cash
                     </a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= (strpos($_SERVER['PHP_SELF'], '/categories/') !== false) ? 'active fw-semibold text-primary' : '' ?>" href="<?= e(BASE_URL) ?>/categories/index.php">
+                        <i class="bi bi-tags me-1"></i> Categories
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= (strpos($_SERVER['PHP_SELF'], '/reports/') !== false) ? 'active fw-semibold text-primary' : '' ?>" href="<?= e(BASE_URL) ?>/reports/index.php">
+                        <i class="bi bi-file-earmark-bar-graph me-1"></i> Reports
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= (strpos($_SERVER['PHP_SELF'], '/audit/') !== false) ? 'active fw-semibold text-primary' : '' ?>" href="<?= e(BASE_URL) ?>/audit/index.php">
+                        <i class="bi bi-shield-check me-1"></i> Audit Trail
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link <?= (strpos($_SERVER['PHP_SELF'], '/settings/') !== false) ? 'active fw-semibold text-primary' : '' ?>" href="<?= e(BASE_URL) ?>/settings/index.php">
+                        <i class="bi bi-gear me-1"></i> Settings
+                    </a>
+                </li>
             </ul>
 
             <div class="d-flex align-items-center gap-3">
@@ -73,6 +94,11 @@ $user = current_user();
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border mt-1">
                         <li><h6 class="dropdown-header">Signed in as <strong><?= e($user['username'] ?? '') ?></strong></h6></li>
+                        <li>
+                            <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/settings/index.php">
+                                <i class="bi bi-gear"></i> Settings
+                            </a>
+                        </li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <a class="dropdown-item text-danger d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/auth/logout.php">

@@ -16,9 +16,16 @@ if (is_authenticated()) {
 
 <?php if (is_authenticated()): ?>
 <footer class="tte-footer mt-auto py-3">
-    <div class="container-fluid px-3 px-md-4 d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+    <div class="container-fluid px-3 px-md-4 d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
         <div>
             <span>&copy; <?= date('Y') ?> <strong>Tiny Togs</strong> — <?= e(APP_NAME) ?></span>
+        </div>
+        <div>
+            <a href="https://www.trycurtiss.com" target="_blank" rel="noopener noreferrer" class="badge bg-white text-dark border shadow-sm py-2 px-3 text-decoration-none rounded-pill d-inline-flex align-items-center gap-2" style="font-size: 0.82rem; transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='none'">
+                <i class="bi bi-layers-fill text-primary"></i>
+                <span>Designed &amp; Developed with <strong>CURTISS</strong> &bull; <span class="fw-semibold">www.trycurtiss.com</span></span>
+                <i class="bi bi-box-arrow-up-right text-muted" style="font-size: 0.72rem;"></i>
+            </a>
         </div>
         <div class="text-muted small">
             <span>Version <?= e(APP_VERSION) ?></span>

@@ -340,3 +340,39 @@ body {
   font-size: 0.85rem;
   color: var(--tte-text-muted);
 }
+
+/* Print Styles */
+@media print {
+  .tte-navbar,
+  .tte-bottom-nav-container,
+  .tte-footer,
+  .btn,
+  .nav-pills,
+  #filterForm,
+  .pagination,
+  .dropdown {
+    display: none !important;
+  }
+  
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    padding-bottom: 0 !important;
+  }
+  
+  .card {
+    border: 1px solid #dee2e6 !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+  }
+
+  .table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+
+  .table th, .table td {
+    border: 1px solid #dee2e6 !important;
+    color: #000000 !important;
+  }
+}

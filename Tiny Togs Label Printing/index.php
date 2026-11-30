@@ -7,7 +7,7 @@ error_reporting(E_ALL);
 
 $host = 'localhost';
 $dbname = 'tiny_togs';
-$username = 'suzxlabs';
+$username = 'tiny_togs';
 $password = 'Susara@200611003614';
 
 // Check if PDO is installed (A missing PDO extension is a common cause of 500 errors on Windows/IIS)

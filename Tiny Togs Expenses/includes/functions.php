@@ -6,6 +6,7 @@
 
 require_once __DIR__ . '/session.php';
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/settings_service.php';
 
 /**
  * Escape HTML output for XSS prevention
@@ -138,22 +139,31 @@ function get_client_ip(): string {
  *
  * @param float|string $amount
  * @param int $decimals
+ * @param bool $withSymbol
  * @return string
  */
-function format_currency($amount, int $decimals = 2): string {
-    return number_format((float)$amount, $decimals, '.', ',');
+function format_currency($amount, int $decimals = 2, bool $withSymbol = false): string {
+    $num = number_format((float)$amount, $decimals, '.', ',');
+    if ($withSymbol) {
+        $symbol = function_exists('get_setting') ? get_setting('currency_symbol', 'Rs.') : 'Rs.';
+        return $symbol . ' ' . $num;
+    }
+    return $num;
 }
 
 /**
- * Format date nicely
+ * Format date nicely with application settings format fallback
  *
  * @param string|null $date
- * @param string $format
+ * @param string|null $format
  * @return string
  */
-function format_date(?string $date, string $format = 'd M Y'): string {
+function format_date(?string $date, ?string $format = null): string {
     if (empty($date)) {
         return '-';
+    }
+    if ($format === null) {
+        $format = function_exists('get_setting') ? get_setting('date_format', 'd M Y') : 'd M Y';
     }
     return date($format, strtotime($date));
 }

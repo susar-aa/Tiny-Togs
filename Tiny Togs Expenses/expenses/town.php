@@ -10,6 +10,7 @@ require_once __DIR__ . '/../includes/session.php';
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/expense_service.php';
+require_once __DIR__ . '/../includes/category_service.php';
 
 // Route guard
 require_login();
@@ -21,14 +22,15 @@ $activeNav = 'division_2';
 $db = getDb();
 
 // -------------------------------------------------------------------------
-// AJAX Request: Get Expense Data for View / Edit Modal
+// AJAX Request: Get Expense Data for View / Edit Modal & Audit History
 // -------------------------------------------------------------------------
 if (isset($_GET['action']) && $_GET['action'] === 'get_expense' && !empty($_GET['id'])) {
     header('Content-Type: application/json; charset=UTF-8');
     $expId = (int)$_GET['id'];
     $item = get_town_expense_by_id($expId);
     if ($item) {
-        echo json_encode(['success' => true, 'expense' => $item]);
+        $history = get_expense_edit_history($db, $expId);
+        echo json_encode(['success' => true, 'expense' => $item, 'history' => $history]);
     } else {
         echo json_encode(['success' => false, 'message' => 'Expense record not found in Town division.']);
     }
@@ -131,6 +133,8 @@ $metrics = get_town_summary_metrics();
 // Shared Petty Cash Balance Status
 $pettyCashStatus = get_available_petty_cash_balance(null);
 
+$exportQueryStr = '?' . http_build_query(array_merge(['report' => 'town'], array_filter($filters)));
+
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -150,7 +154,30 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <div class="col-12 col-md-6 text-md-end">
+    <div class="col-12 col-md-6 text-md-end d-flex justify-content-md-end gap-2">
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li><h6 class="dropdown-header">Export Filtered Records</h6></li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php<?= $exportQueryStr ?>&format=xlsx">
+                        <i class="bi bi-file-earmark-excel text-success"></i> Excel (.xlsx)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php<?= $exportQueryStr ?>&format=pdf">
+                        <i class="bi bi-file-earmark-pdf text-danger"></i> PDF (.pdf)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php<?= $exportQueryStr ?>&format=csv">
+                        <i class="bi bi-file-earmark-spreadsheet text-primary"></i> CSV (.csv)
+                    </a>
+                </li>
+            </ul>
+        </div>
         <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
             <i class="bi bi-plus-circle-fill fs-6"></i>
             <span class="fw-medium">Record New Expense</span>
@@ -452,11 +479,19 @@ require __DIR__ . '/../includes/header.php';
                         <!-- Category (Town active categories only) -->
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="add_category_id">Category <span class="text-danger">*</span></label>
-                            <select class="form-select" id="add_category_id" name="category_id" required>
+                            <select class="form-select" id="add_category_id" name="category_id" required onchange="handleCategoryChange(this.value, 'add')">
                                 <option value="" disabled selected>-- Select Town Category --</option>
                                 <?php foreach ($townCategories as $cat): ?>
                                     <option value="<?= (int)$cat['id'] ?>"><?= e($cat['category_name']) ?></option>
                                 <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <!-- Subcategory (Optional) -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="add_subcategory_id">Subcategory <span class="text-muted small">(Optional)</span></label>
+                            <select class="form-select" id="add_subcategory_id" name="subcategory_id">
+                                <option value="">-- None / Optional --</option>
                             </select>
                         </div>
 
@@ -563,11 +598,19 @@ require __DIR__ . '/../includes/header.php';
                         <!-- Category -->
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="edit_category_id">Category <span class="text-danger">*</span></label>
-                            <select class="form-select" id="edit_category_id" name="category_id" required>
+                            <select class="form-select" id="edit_category_id" name="category_id" required onchange="handleCategoryChange(this.value, 'edit')">
                                 <option value="" disabled>-- Select Town Category --</option>
                                 <?php foreach ($townCategories as $cat): ?>
                                     <option value="<?= (int)$cat['id'] ?>"><?= e($cat['category_name']) ?></option>
                                 <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <!-- Subcategory (Optional) -->
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="edit_subcategory_id">Subcategory <span class="text-muted small">(Optional)</span></label>
+                            <select class="form-select" id="edit_subcategory_id" name="subcategory_id">
+                                <option value="">-- None / Optional --</option>
                             </select>
                         </div>
 
@@ -706,6 +749,31 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
+const divisionCategoriesTree = <?= json_encode(get_division_categories_tree($divisionId)) ?>;
+
+function handleCategoryChange(catId, prefix, selectedSubId = null) {
+    const subSelect = document.getElementById(prefix + '_subcategory_id');
+    if (!subSelect) return;
+
+    subSelect.innerHTML = '<option value="">-- None / Optional --</option>';
+
+    const categoryObj = divisionCategoriesTree.find(c => c.id == catId);
+    if (categoryObj && categoryObj.subcategories && categoryObj.subcategories.length > 0) {
+        categoryObj.subcategories.forEach(sub => {
+            const opt = document.createElement('option');
+            opt.value = sub.id;
+            opt.textContent = sub.name;
+            if (selectedSubId && selectedSubId == sub.id) {
+                opt.selected = true;
+            }
+            subSelect.appendChild(opt);
+        });
+        subSelect.disabled = false;
+    } else {
+        subSelect.disabled = false;
+    }
+}
+
 // Dynamic Cheque Fields Toggle
 function toggleChequeFields(method, prefix) {
     const container = document.getElementById(prefix + '_cheque_container');
@@ -757,6 +825,31 @@ function viewExpense(id) {
                     `;
                 }
 
+                let historyHtml = '';
+                if (data.history && data.history.length > 0) {
+                    historyHtml = `
+                        <div class="mt-3 pt-3 border-top">
+                            <h6 class="fw-bold small text-dark mb-2">
+                                <i class="bi bi-clock-history text-primary me-1"></i> Audit & Edit History (${data.history.length})
+                            </h6>
+                            <div class="timeline small" style="max-height: 180px; overflow-y: auto;">
+                    `;
+                    data.history.forEach(h => {
+                        let badgeClass = h.action === 'CREATE' ? 'bg-success' : (h.action === 'UPDATE' ? 'bg-primary' : 'bg-danger');
+                        historyHtml += `
+                            <div class="p-2 mb-2 bg-light rounded border">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge ${badgeClass}" style="font-size: 0.7rem;">${h.action}</span>
+                                    <span class="text-muted" style="font-size: 0.72rem;">${h.created_at}</span>
+                                </div>
+                                <div class="fw-medium text-dark small">${h.summary || 'Record modified'}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">By: ${h.admin_name}</div>
+                            </div>
+                        `;
+                    });
+                    historyHtml += '</div></div>';
+                }
+
                 body.innerHTML = `
                     <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom">
                         <div>
@@ -776,6 +869,7 @@ function viewExpense(id) {
                         ${e.updated_at ? `<div class="text-muted" style="font-size: 0.75rem;">Last Modified: ${e.updated_at}</div>` : ''}
                     </div>
                     ${chequeHtml}
+                    ${historyHtml}
                 `;
             } else {
                 body.innerHTML = '<div class="alert alert-danger py-2 small">' + (data.message || 'Error loading expense details') + '</div>';
@@ -796,6 +890,7 @@ function editExpense(id) {
                 document.getElementById('edit_expense_id').value = exp.id;
                 document.getElementById('edit_expense_date').value = exp.expense_date;
                 document.getElementById('edit_category_id').value = exp.category_id;
+                handleCategoryChange(exp.category_id, 'edit', exp.subcategory_id);
                 document.getElementById('edit_description').value = exp.description;
                 document.getElementById('edit_amount').value = exp.amount;
                 document.getElementById('edit_payment_method').value = exp.payment_method;

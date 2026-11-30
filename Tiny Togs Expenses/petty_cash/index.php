@@ -105,6 +105,31 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="col-12 col-md-6 text-md-end d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+        <!-- Export Dropdown -->
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary d-inline-flex align-items-center gap-1 dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download"></i> Export
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                <li><h6 class="dropdown-header">Export Petty Cash Ledger</h6></li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php?report=petty_cash&format=xlsx">
+                        <i class="bi bi-file-earmark-excel text-success"></i> Excel (.xlsx)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php?report=petty_cash&format=pdf">
+                        <i class="bi bi-file-earmark-pdf text-danger"></i> PDF (.pdf)
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" href="<?= e(BASE_URL) ?>/reports/export.php?report=petty_cash&format=csv">
+                        <i class="bi bi-file-earmark-spreadsheet text-primary"></i> CSV (.csv)
+                    </a>
+                </li>
+            </ul>
+        </div>
+
         <!-- Add Replenishment Button -->
         <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addReplenishmentModal" <?= !$summary['configured'] ? 'disabled' : '' ?>>
             <i class="bi bi-plus-circle-fill fs-6"></i>

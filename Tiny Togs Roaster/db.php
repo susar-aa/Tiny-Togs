@@ -40,9 +40,9 @@ function getEnvVar($key, $default = '') {
 }
 
 $host = getEnvVar('DB_HOST', 'localhost');
-$db   = getEnvVar('DB_NAME', 'tiny_togs_roster');
-$user = getEnvVar('DB_USER', 'root');
-$pass = getEnvVar('DB_PASS', '');
+$db   = getEnvVar('DB_NAME', 'tiny_togs');
+$user = getEnvVar('DB_USER', 'tiny_togs');
+$pass = getEnvVar('DB_PASS', 'Susara@200611003614');
 $charset = 'utf8mb4';
 
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
