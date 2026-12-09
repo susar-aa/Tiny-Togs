@@ -130,8 +130,8 @@ $totalPages = ceil($totalCount / $limit);
 // Shop Top Metrics (Today & Month)
 $metrics = get_shop_summary_metrics($divisionId);
 
-// Shared Petty Cash Balance Status
-$pettyCashStatus = get_available_petty_cash_balance(null);
+// Shop Petty Cash Balance Status
+$pettyCashStatus = get_available_petty_cash_balance($divisionId, null);
 
 $exportQueryStr = '?' . http_build_query(array_merge(['report' => 'shop'], array_filter($filters)));
 
@@ -240,12 +240,12 @@ require __DIR__ . '/../includes/header.php';
         <div class="tte-stat-card">
             <div class="d-flex align-items-start justify-content-between">
                 <div>
-                    <div class="stat-title">Shared Petty Cash</div>
+                    <div class="stat-title">Shop Petty Cash</div>
                     <?php if ($pettyCashStatus['configured']): ?>
                         <div class="stat-value <?= $pettyCashStatus['balance'] > 1000 ? 'text-success' : 'text-warning' ?>">
                             Rs. <?= format_currency($pettyCashStatus['balance']) ?>
                         </div>
-                        <div class="stat-subtext">Available fund balance</div>
+                        <div class="stat-subtext">Independent Shop fund</div>
                     <?php else: ?>
                         <div class="stat-value fs-6 text-warning">Not Configured</div>
                         <div class="stat-subtext text-warning">Setup required</div>
@@ -522,7 +522,7 @@ require __DIR__ . '/../includes/header.php';
                             
                             <!-- Live Petty Cash helper hint -->
                             <div id="add_petty_cash_hint" class="small mt-1 text-muted" style="display: none;">
-                                <i class="bi bi-info-circle me-1"></i>Available Shared Petty Cash: 
+                                <i class="bi bi-info-circle me-1"></i>Available Shop Petty Cash: 
                                 <strong class="<?= $pettyCashStatus['balance'] > 0 ? 'text-success' : 'text-danger' ?>">
                                     Rs. <?= format_currency($pettyCashStatus['balance']) ?>
                                 </strong>
@@ -640,7 +640,7 @@ require __DIR__ . '/../includes/header.php';
                             </select>
 
                             <div id="edit_petty_cash_hint" class="small mt-1 text-muted" style="display: none;">
-                                <i class="bi bi-info-circle me-1"></i>Shared Petty Cash Balance: 
+                                <i class="bi bi-info-circle me-1"></i>Shop Petty Cash Balance: 
                                 <strong class="text-success">Rs. <?= format_currency($pettyCashStatus['balance']) ?></strong>
                             </div>
                         </div>

@@ -27,7 +27,7 @@ if ($breakdownDivisionId < 0 || $breakdownDivisionId > 3) {
 // 3. Database Calculations
 $todayTotal     = get_today_expenses_total();
 $periodSummary  = get_period_summary($filter['start_date'], $filter['end_date']);
-$pettyCashState = get_petty_cash_balance_status();
+$pettyCashDivisions = get_division_petty_cash_statuses();
 $categoriesData = get_category_breakdown($filter['start_date'], $filter['end_date'], $breakdownDivisionId);
 $recentExpenses = get_recent_expenses(10, 0);
 
@@ -114,8 +114,8 @@ foreach ($categoriesData as $idx => $cat) {
     </div>
 </div>
 
-<!-- 6 Core Summary Cards -->
-<div class="row g-3 mb-4">
+<!-- Core Summary Cards (Expenses & Division Spend) -->
+<div class="row g-3 mb-3">
     <!-- 1. Today's Total Expenses -->
     <div class="col-12 col-sm-6 col-xl-4">
         <div class="tte-stat-card">
@@ -133,46 +133,19 @@ foreach ($categoriesData as $idx => $cat) {
     </div>
 
     <!-- 2. Period / Month Total Expenses -->
-    <div class="col-12 col-sm-6 col-xl-4">
+    <div class="col-12 col-sm-6 col-xl-8">
         <div class="tte-stat-card">
             <div class="d-flex align-items-start justify-content-between">
                 <div>
                     <div class="stat-title"><?= ($periodFilter === 'this_month') ? 'This Month Total' : 'Period Total' ?></div>
                     <div class="stat-value text-dark">Rs. <?= format_currency($periodSummary['total_period']) ?></div>
-                    <div class="stat-subtext"><?= e($filter['label']) ?></div>
+                    <div class="stat-subtext"><?= e($filter['label']) ?> &bull; <?= number_format($periodSummary['total_transactions']) ?> transactions across all divisions</div>
                 </div>
                 <div class="stat-icon bg-dark-subtle text-dark">
                     <i class="bi bi-wallet2"></i>
                 </div>
             </div>
         </div>
-    </div>
-
-    <!-- 3. Current Shared Petty Cash Balance -->
-    <div class="col-12 col-sm-6 col-xl-4">
-        <a href="<?= e(BASE_URL) ?>/petty_cash/index.php" class="text-decoration-none">
-            <div class="tte-stat-card">
-                <div class="d-flex align-items-start justify-content-between">
-                    <div>
-                        <div class="stat-title">Shared Petty Cash <i class="bi bi-arrow-up-right-square ms-1 text-muted" style="font-size: 0.75rem;"></i></div>
-                        <?php if ($pettyCashState['configured']): ?>
-                            <div class="stat-value text-success">Rs. <?= format_currency($pettyCashState['balance']) ?></div>
-                            <div class="stat-subtext">
-                                Opening: Rs. <?= format_currency($pettyCashState['opening_balance']) ?> (<?= format_date($pettyCashState['opening_date']) ?>)
-                            </div>
-                        <?php else: ?>
-                            <div class="stat-value fs-5 text-warning">Not Configured</div>
-                            <div class="stat-subtext text-warning">
-                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Initial setup required in settings
-                            </div>
-                        <?php endif; ?>
-                    </div>
-                    <div class="stat-icon <?= $pettyCashState['configured'] ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' ?>">
-                        <i class="bi bi-cash-stack"></i>
-                    </div>
-                </div>
-            </div>
-        </a>
     </div>
 
     <!-- 4. Shop Expenses This Month/Period -->
@@ -222,6 +195,45 @@ foreach ($categoriesData as $idx => $cat) {
             </div>
         </div>
     </div>
+</div>
+
+<!-- 3 Independent Petty Cash Fund Cards -->
+<div class="row g-3 mb-4">
+    <?php
+    $pcCardMeta = [
+        1 => ['title' => 'Shop Petty Cash Balance', 'icon' => 'bi-shop', 'badge' => 'bg-info-subtle text-info'],
+        2 => ['title' => 'Town Petty Cash Balance', 'icon' => 'bi-buildings', 'badge' => 'bg-primary-subtle text-primary'],
+        3 => ['title' => 'Caf&eacute; Petty Cash Balance', 'icon' => 'bi-cup-hot', 'badge' => 'bg-danger-subtle text-danger'],
+    ];
+    foreach ($pcCardMeta as $divId => $meta):
+        $pc = $pettyCashDivisions[$divId] ?? ['configured' => false, 'balance' => 0, 'opening_balance' => 0, 'opening_date' => null];
+    ?>
+    <div class="col-12 col-sm-6 col-xl-4">
+        <a href="<?= e(BASE_URL) ?>/petty_cash/index.php?division_id=<?= $divId ?>" class="text-decoration-none">
+            <div class="tte-stat-card">
+                <div class="d-flex align-items-start justify-content-between">
+                    <div>
+                        <div class="stat-title"><?= $meta['title'] ?> <i class="bi bi-arrow-up-right-square ms-1 text-muted" style="font-size: 0.75rem;"></i></div>
+                        <?php if ($pc['configured']): ?>
+                            <div class="stat-value <?= $pc['balance'] >= 0 ? 'text-success' : 'text-danger' ?>">Rs. <?= format_currency($pc['balance']) ?></div>
+                            <div class="stat-subtext">
+                                Opening: Rs. <?= format_currency($pc['opening_balance']) ?> (<?= format_date($pc['opening_date']) ?>)
+                            </div>
+                        <?php else: ?>
+                            <div class="stat-value fs-5 text-warning">Not Configured</div>
+                            <div class="stat-subtext text-warning">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Setup required for <?= $meta['title'] ?>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                    <div class="stat-icon <?= $pc['configured'] ? $meta['badge'] : 'bg-warning-subtle text-warning' ?>">
+                        <i class="bi <?= $meta['icon'] ?>"></i>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <?php endforeach; ?>
 </div>
 
 <!-- Category Breakdown Section -->

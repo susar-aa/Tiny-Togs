@@ -135,8 +135,10 @@ try {
     }
 
     if ($reportType === 'petty_cash') {
-        $pcReport = reports_get_petty_cash_report($pdo, $startDate, $endDate);
-        $metadata['title'] = 'Shared Petty Cash Report';
+        $pcReport = reports_get_petty_cash_report($pdo, $startDate, $endDate, $divisionId ?: null);
+        $metadata['title'] = !empty($pcReport['is_overview'])
+            ? 'Petty Cash Overview (3 Independent Funds)'
+            : $pcReport['division_name'] . ' Petty Cash Report';
 
         if ($format === 'xlsx') {
             send_download_headers('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $filePrefix . '.xlsx');
@@ -151,22 +153,36 @@ try {
             send_download_headers('text/csv; charset=utf-8', $filePrefix . '.csv');
             echo "\xEF\xBB\xBF";
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Tiny Togs - Shared Petty Cash Report']);
+            fputcsv($out, ['Tiny Togs - ' . $metadata['title']]);
             fputcsv($out, ['Period:', $metadata['period']]);
-            fputcsv($out, ['Opening Balance:', number_format($pcReport['effective_opening_balance'], 2, '.', '')]);
-            fputcsv($out, ['Total Additions:', number_format($pcReport['period_additions'], 2, '.', '')]);
-            fputcsv($out, ['Total Deductions:', number_format($pcReport['period_deductions'], 2, '.', '')]);
-            fputcsv($out, ['Closing Balance:', number_format($pcReport['closing_balance'], 2, '.', '')]);
+            if (!empty($pcReport['is_overview'])) {
+                foreach ([1, 2, 3] as $dId) {
+                    $ds = $pcReport['divisions'][$dId];
+                    fputcsv($out, [
+                        $ds['division_name'] . ' Fund:',
+                        'Opening: ' . number_format($ds['effective_opening_balance'], 2, '.', ''),
+                        'Additions: ' . number_format($ds['period_additions'], 2, '.', ''),
+                        'Deductions: ' . number_format($ds['period_deductions'], 2, '.', ''),
+                        'Closing: ' . number_format($ds['closing_balance'], 2, '.', ''),
+                    ]);
+                }
+            } else {
+                fputcsv($out, ['Opening Balance:', number_format($pcReport['effective_opening_balance'], 2, '.', '')]);
+                fputcsv($out, ['Total Additions:', number_format($pcReport['period_additions'], 2, '.', '')]);
+                fputcsv($out, ['Total Deductions:', number_format($pcReport['period_deductions'], 2, '.', '')]);
+                fputcsv($out, ['Closing Balance:', number_format($pcReport['closing_balance'], 2, '.', '')]);
+            }
             fputcsv($out, []);
-            fputcsv($out, ['ID', 'Date', 'Type', 'Division', 'Description', 'Amount (LKR)']);
+            fputcsv($out, ['ID', 'Date', 'Type', 'Division', 'Description', 'Amount (LKR)', 'Division Running Balance (LKR)']);
             foreach ($pcReport['ledger'] as $t) {
                 fputcsv($out, [
                     $t['id'],
                     $t['transaction_date'],
                     $t['transaction_type'],
-                    $t['division_name'] ?? 'Shared Fund',
+                    $t['division_name'] ?? 'Unassigned',
                     export_escape_formula($t['description']),
-                    number_format($t['amount'], 2, '.', '')
+                    number_format($t['amount'], 2, '.', ''),
+                    number_format($t['running_balance'] ?? 0, 2, '.', '')
                 ]);
             }
             fclose($out);

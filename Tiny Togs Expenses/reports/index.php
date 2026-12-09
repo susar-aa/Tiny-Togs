@@ -76,20 +76,24 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 
     if ($reportType === 'petty_cash') {
         // Petty Cash CSV
-        fputcsv($output, ['Tiny Togs - Shared Petty Cash Report']);
+        $pcReport = reports_get_petty_cash_report($pdo, $startDate, $endDate, $divisionId ?: null);
+        $pcTitle = !empty($pcReport['is_overview'])
+            ? 'Tiny Togs - Petty Cash Overview (Independent Funds)'
+            : 'Tiny Togs - ' . $pcReport['division_name'] . ' Petty Cash Report';
+        fputcsv($output, [$pcTitle]);
         fputcsv($output, ['Period:', $startDate . ' to ' . $endDate]);
         fputcsv($output, []);
-        fputcsv($output, ['ID', 'Date', 'Type', 'Division', 'Description', 'Amount (LKR)']);
+        fputcsv($output, ['ID', 'Date', 'Type', 'Division', 'Description', 'Amount (LKR)', 'Division Running Balance (LKR)']);
 
-        $pcReport = reports_get_petty_cash_report($pdo, $startDate, $endDate);
         foreach ($pcReport['ledger'] as $t) {
             fputcsv($output, [
                 $t['id'],
                 $t['transaction_date'],
                 $t['transaction_type'],
-                $t['division_name'] ?? 'Shared Fund',
+                $t['division_name'] ?? 'Unassigned',
                 $t['description'],
-                number_format($t['amount'], 2, '.', '')
+                number_format($t['amount'], 2, '.', ''),
+                number_format($t['running_balance'] ?? 0, 2, '.', '')
             ]);
         }
     } else {
@@ -160,7 +164,7 @@ if ($reportType === 'combined') {
 } elseif ($reportType === 'payee') {
     $payeeBreakdown = reports_get_payee_breakdown($pdo, $divisionId ?: null, $startDate, $endDate, 50);
 } elseif ($reportType === 'petty_cash') {
-    $pettyCashReport = reports_get_petty_cash_report($pdo, $startDate, $endDate);
+    $pettyCashReport = reports_get_petty_cash_report($pdo, $startDate, $endDate, $divisionId ?: null);
 }
 
 // -------------------------------------------------------------
@@ -968,110 +972,131 @@ function toggleCustomDates() {
 <?php endif; ?>
 
 <!-- ============================================================= -->
-<!-- TAB CONTENT: SHARED PETTY CASH REPORT                          -->
+<!-- TAB CONTENT: INDEPENDENT PETTY CASH REPORTS                     -->
 <!-- ============================================================= -->
 <?php if ($reportType === 'petty_cash' && $pettyCashReport): ?>
-    <!-- Petty Cash Metrics -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-2 col-sm-6">
-            <div class="card border-0 shadow-sm border-start border-secondary border-3 h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-semibold">Effective Opening</div>
-                    <h4 class="fw-bold mb-0 text-dark mt-1"><?= format_currency($pettyCashReport['effective_opening_balance']) ?></h4>
-                    <div class="small text-muted mt-1">As of <?= format_date($startDate) ?></div>
-                </div>
-            </div>
+    <!-- Division Selector Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Petty Cash Division Filter">
+            <a href="<?= report_url(['report' => 'petty_cash', 'division_id' => 0]) ?>" class="btn <?= ($divisionId === 0) ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                All Funds (Separate Overview)
+            </a>
+            <a href="<?= report_url(['report' => 'petty_cash', 'division_id' => 1]) ?>" class="btn <?= ($divisionId === 1) ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                Shop Petty Cash
+            </a>
+            <a href="<?= report_url(['report' => 'petty_cash', 'division_id' => 2]) ?>" class="btn <?= ($divisionId === 2) ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                Town Petty Cash
+            </a>
+            <a href="<?= report_url(['report' => 'petty_cash', 'division_id' => 3]) ?>" class="btn <?= ($divisionId === 3) ? 'btn-primary' : 'btn-outline-secondary' ?>">
+                Caf&eacute; Petty Cash
+            </a>
         </div>
-        <div class="col-md-2 col-sm-6">
-            <div class="card border-0 shadow-sm border-start border-success border-3 h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-semibold">Additions (+)</div>
-                    <h4 class="fw-bold mb-0 text-success mt-1"><?= format_currency($pettyCashReport['period_additions']) ?></h4>
-                    <div class="small text-muted mt-1"><?= number_format($pettyCashReport['period_addition_count']) ?> deposits</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm border-start border-danger border-3 h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-semibold">Total Deductions (-)</div>
-                    <h4 class="fw-bold mb-0 text-danger mt-1"><?= format_currency($pettyCashReport['period_deductions']) ?></h4>
-                    <div class="small text-muted mt-1"><?= number_format($pettyCashReport['period_deduction_count']) ?> expenses</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-2 col-sm-6">
-            <div class="card border-0 shadow-sm border-start <?= ($pettyCashReport['net_change'] >= 0) ? 'border-primary' : 'border-warning' ?> border-3 h-100">
-                <div class="card-body">
-                    <div class="text-muted small fw-semibold">Period Net Change</div>
-                    <h4 class="fw-bold mb-0 <?= ($pettyCashReport['net_change'] >= 0) ? 'text-primary' : 'text-warning' ?> mt-1">
-                        <?= ($pettyCashReport['net_change'] >= 0 ? '+' : '') . format_currency($pettyCashReport['net_change']) ?>
-                    </h4>
-                    <div class="small text-muted mt-1">Additions &minus; Expenses</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="card border-0 shadow-sm border-start border-primary border-4 h-100 bg-light">
-                <div class="card-body">
-                    <div class="text-muted small fw-semibold">Closing Balance</div>
-                    <h3 class="fw-bold mb-0 text-primary mt-1"><?= format_currency($pettyCashReport['closing_balance']) ?></h3>
-                    <div class="small text-muted mt-1">As of <?= format_date($endDate) ?></div>
-                </div>
-            </div>
-        </div>
+        <span class="small text-muted">
+            <i class="bi bi-shield-lock me-1"></i>Each division maintains an independent petty cash balance.
+        </span>
     </div>
 
-    <!-- Petty Cash Breakdown by Division -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-primary">Shop Deductions</span>
-                        <span class="small text-muted"><?= number_format($pettyCashReport['shop_count']) ?> expenses</span>
+    <?php if (!empty($pettyCashReport['is_overview'])): ?>
+        <!-- Combined Overview: Three Separate Division Balance Cards -->
+        <div class="row g-3 mb-4">
+            <?php
+            $ovBadges = [
+                1 => 'bg-info text-white',
+                2 => 'bg-primary text-white',
+                3 => 'bg-danger text-white',
+            ];
+            foreach ([1, 2, 3] as $dId):
+                $ds = $pettyCashReport['divisions'][$dId];
+            ?>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge <?= $ovBadges[$dId] ?>"><?= e($ds['division_name']) ?> Petty Cash</span>
+                            <a href="<?= report_url(['report' => 'petty_cash', 'division_id' => $dId]) ?>" class="small text-decoration-none">Details &rarr;</a>
+                        </div>
+                        <div class="small text-muted">Closing Balance (as of <?= format_date($endDate) ?>)</div>
+                        <h3 class="fw-bold <?= $ds['closing_balance'] >= 0 ? 'text-success' : 'text-danger' ?> mb-3">
+                            Rs. <?= format_currency($ds['closing_balance']) ?>
+                        </h3>
+                        <div class="border-top pt-2 small">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Opening (<?= format_date($startDate) ?>)</span>
+                                <span class="fw-semibold"><?= format_currency($ds['effective_opening_balance']) ?></span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="text-muted">Additions (<?= number_format($ds['period_addition_count']) ?>)</span>
+                                <span class="text-success fw-semibold">+ <?= format_currency($ds['period_additions']) ?></span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted">Expenses (<?= number_format($ds['period_deduction_count']) ?>)</span>
+                                <span class="text-danger fw-semibold">- <?= format_currency($ds['period_deductions']) ?></span>
+                            </div>
+                        </div>
                     </div>
-                    <h4 class="fw-bold text-dark mb-1"><?= format_currency($pettyCashReport['shop_deductions']) ?></h4>
-                    <div class="progress mt-2" style="height: 6px;">
-                        <div class="progress-bar bg-primary" style="width: <?= ($pettyCashReport['period_deductions'] > 0) ? ($pettyCashReport['shop_deductions'] / $pettyCashReport['period_deductions']) * 100 : 0 ?>%"></div>
+                </div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+    <?php else: ?>
+        <!-- Single Division Petty Cash Metrics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-2 col-sm-6">
+                <div class="card border-0 shadow-sm border-start border-secondary border-3 h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-semibold"><?= e($pettyCashReport['division_name']) ?> Opening</div>
+                        <h4 class="fw-bold mb-0 text-dark mt-1"><?= format_currency($pettyCashReport['effective_opening_balance']) ?></h4>
+                        <div class="small text-muted mt-1">As of <?= format_date($startDate) ?></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="card border-0 shadow-sm border-start border-success border-3 h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-semibold">Additions (+)</div>
+                        <h4 class="fw-bold mb-0 text-success mt-1"><?= format_currency($pettyCashReport['period_additions']) ?></h4>
+                        <div class="small text-muted mt-1"><?= number_format($pettyCashReport['period_addition_count']) ?> deposits</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm border-start border-danger border-3 h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-semibold">Total Deductions (-)</div>
+                        <h4 class="fw-bold mb-0 text-danger mt-1"><?= format_currency($pettyCashReport['period_deductions']) ?></h4>
+                        <div class="small text-muted mt-1"><?= number_format($pettyCashReport['period_deduction_count']) ?> expenses</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2 col-sm-6">
+                <div class="card border-0 shadow-sm border-start <?= ($pettyCashReport['net_change'] >= 0) ? 'border-primary' : 'border-warning' ?> border-3 h-100">
+                    <div class="card-body">
+                        <div class="text-muted small fw-semibold">Period Net Change</div>
+                        <h4 class="fw-bold mb-0 <?= ($pettyCashReport['net_change'] >= 0) ? 'text-primary' : 'text-warning' ?> mt-1">
+                            <?= ($pettyCashReport['net_change'] >= 0 ? '+' : '') . format_currency($pettyCashReport['net_change']) ?>
+                        </h4>
+                        <div class="small text-muted mt-1">Additions &minus; Expenses</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm border-start border-primary border-4 h-100 bg-light">
+                    <div class="card-body">
+                        <div class="text-muted small fw-semibold"><?= e($pettyCashReport['division_name']) ?> Closing</div>
+                        <h3 class="fw-bold mb-0 text-primary mt-1"><?= format_currency($pettyCashReport['closing_balance']) ?></h3>
+                        <div class="small text-muted mt-1">As of <?= format_date($endDate) ?></div>
                     </div>
                 </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-info">Town Deductions</span>
-                        <span class="small text-muted"><?= number_format($pettyCashReport['town_count']) ?> expenses</span>
-                    </div>
-                    <h4 class="fw-bold text-dark mb-1"><?= format_currency($pettyCashReport['town_deductions']) ?></h4>
-                    <div class="progress mt-2" style="height: 6px;">
-                        <div class="progress-bar bg-info" style="width: <?= ($pettyCashReport['period_deductions'] > 0) ? ($pettyCashReport['town_deductions'] / $pettyCashReport['period_deductions']) * 100 : 0 ?>%"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge bg-warning text-dark">Caf&eacute; Deductions</span>
-                        <span class="small text-muted"><?= number_format($pettyCashReport['cafe_count']) ?> expenses</span>
-                    </div>
-                    <h4 class="fw-bold text-dark mb-1"><?= format_currency($pettyCashReport['cafe_deductions']) ?></h4>
-                    <div class="progress mt-2" style="height: 6px;">
-                        <div class="progress-bar bg-warning" style="width: <?= ($pettyCashReport['period_deductions'] > 0) ? ($pettyCashReport['cafe_deductions'] / $pettyCashReport['period_deductions']) * 100 : 0 ?>%"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <?php endif; ?>
 
     <!-- Petty Cash Ledger Table -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white border-0 py-3">
-            <h5 class="card-title h6 fw-bold mb-0">Petty Cash Chronological Ledger (Period)</h5>
+            <h5 class="card-title h6 fw-bold mb-0">
+                <?= !empty($pettyCashReport['is_overview']) ? 'Petty Cash Chronological Ledger (Per-Division Running Balances)' : e($pettyCashReport['division_name']) . ' Petty Cash Chronological Ledger (Period)' ?>
+            </h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -1080,33 +1105,26 @@ function toggleCustomDates() {
                         <tr>
                             <th>Date</th>
                             <th>Type</th>
-                            <th>Division</th>
+                            <th>Division Fund</th>
                             <th>Description</th>
                             <th class="text-end text-success">Addition (+)</th>
                             <th class="text-end text-danger">Expense (&minus;)</th>
-                            <th class="text-end">Running Balance</th>
+                            <th class="text-end">Division Running Balance</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php 
-                        $running = $pettyCashReport['effective_opening_balance'];
-                        if (empty($pettyCashReport['ledger'])): 
-                        ?>
+                        <?php if (empty($pettyCashReport['ledger'])): ?>
                             <tr><td colspan="7" class="text-center py-4 text-muted">No petty cash transactions occurred during this period.</td></tr>
                         <?php else: ?>
-                            <tr class="table-light">
-                                <td colspan="6" class="fw-semibold text-muted">
-                                    <i class="bi bi-clock-history me-1"></i> Starting Balance as of <?= format_date($startDate) ?>
-                                </td>
-                                <td class="text-end fw-bold"><?= format_currency($running) ?></td>
-                            </tr>
-                            <?php foreach ($pettyCashReport['ledger'] as $t): 
-                                if ($t['transaction_type'] === 'Addition') {
-                                    $running += $t['amount'];
-                                } else {
-                                    $running -= $t['amount'];
-                                }
-                            ?>
+                            <?php if (empty($pettyCashReport['is_overview'])): ?>
+                                <tr class="table-light">
+                                    <td colspan="6" class="fw-semibold text-muted">
+                                        <i class="bi bi-clock-history me-1"></i> <?= e($pettyCashReport['division_name']) ?> Starting Balance as of <?= format_date($startDate) ?>
+                                    </td>
+                                    <td class="text-end fw-bold"><?= format_currency($pettyCashReport['effective_opening_balance']) ?></td>
+                                </tr>
+                            <?php endif; ?>
+                            <?php foreach ($pettyCashReport['ledger'] as $t): ?>
                             <tr>
                                 <td><?= format_date($t['transaction_date']) ?></td>
                                 <td>
@@ -1118,11 +1136,11 @@ function toggleCustomDates() {
                                 </td>
                                 <td>
                                     <?php if ($t['division_id']): ?>
-                                        <span class="badge <?= ($t['division_id'] == 1) ? 'bg-primary' : (($t['division_id'] == 2) ? 'bg-info' : 'bg-warning text-dark') ?>">
+                                        <span class="badge <?= ($t['division_id'] == 1) ? 'bg-info' : (($t['division_id'] == 2) ? 'bg-primary' : 'bg-danger') ?>">
                                             <?= e($t['division_name']) ?>
                                         </span>
                                     <?php else: ?>
-                                        <span class="badge bg-secondary">Shared Fund</span>
+                                        <span class="badge bg-secondary">Unassigned</span>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= e($t['description']) ?></td>
@@ -1132,7 +1150,7 @@ function toggleCustomDates() {
                                 <td class="text-end fw-semibold text-danger">
                                     <?= ($t['transaction_type'] === 'Expense') ? format_currency($t['amount']) : '—' ?>
                                 </td>
-                                <td class="text-end fw-bold text-dark"><?= format_currency($running) ?></td>
+                                <td class="text-end fw-bold text-dark"><?= format_currency($t['running_balance'] ?? 0) ?></td>
                             </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>

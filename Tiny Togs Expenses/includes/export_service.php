@@ -772,42 +772,60 @@ class ExpenseExportService {
     }
 
     /**
-     * Generate Excel export for Shared Petty Cash ledger
+     * Generate Excel export for Independent Petty Cash ledger
      */
     public static function exportPettyCashExcel(array $metadata, array $ledger, array $report): string {
-        $colWidths = [10, 14, 16, 20, 36, 18, 18, 20];
+        $colWidths = [10, 14, 16, 20, 36, 18, 18, 22];
         $rows = [];
+        $isOverview = !empty($report['is_overview']);
+        $title = $isOverview
+            ? 'Tiny Togs - Petty Cash Overview (3 Independent Funds)'
+            : 'Tiny Togs - ' . ($report['division_name'] ?? '') . ' Petty Cash Report';
 
-        $rows[] = [['s' => 1, 'v' => 'Tiny Togs - Shared Petty Cash Report']];
+        $rows[] = [['s' => 1, 'v' => $title]];
         $rows[] = [['s' => 2, 'v' => 'Period: ' . $metadata['period'] . ' | Exported: ' . date('d M Y H:i')]];
-        $rows[] = [
-            ['s' => 2, 'v' => 'Opening Balance: LKR ' . number_format($report['effective_opening_balance'], 2) . ' | Total Additions: LKR ' . number_format($report['period_additions'], 2) . ' | Total Deductions: LKR ' . number_format($report['period_deductions'], 2) . ' | Closing Balance: LKR ' . number_format($report['closing_balance'], 2)]
-        ];
+
+        if ($isOverview) {
+            foreach ([1, 2, 3] as $dId) {
+                $ds = $report['divisions'][$dId];
+                $rows[] = [[
+                    's' => 2,
+                    'v' => $ds['division_name'] . ' Fund -> Opening: LKR ' . number_format($ds['effective_opening_balance'], 2)
+                         . ' | Additions: LKR ' . number_format($ds['period_additions'], 2)
+                         . ' | Deductions: LKR ' . number_format($ds['period_deductions'], 2)
+                         . ' | Closing: LKR ' . number_format($ds['closing_balance'], 2)
+                ]];
+            }
+        } else {
+            $rows[] = [
+                ['s' => 2, 'v' => 'Opening Balance: LKR ' . number_format($report['effective_opening_balance'], 2) . ' | Total Additions: LKR ' . number_format($report['period_additions'], 2) . ' | Total Deductions: LKR ' . number_format($report['period_deductions'], 2) . ' | Closing Balance: LKR ' . number_format($report['closing_balance'], 2)]
+            ];
+        }
         $rows[] = [];
 
         $rows[] = [
             ['s' => 3, 'v' => 'ID'],
             ['s' => 3, 'v' => 'Date'],
             ['s' => 3, 'v' => 'Type'],
-            ['s' => 3, 'v' => 'Division'],
+            ['s' => 3, 'v' => 'Division Fund'],
             ['s' => 3, 'v' => 'Description'],
             ['s' => 3, 'v' => 'Addition (LKR)'],
             ['s' => 3, 'v' => 'Deduction (LKR)'],
-            ['s' => 3, 'v' => 'Running Balance (LKR)'],
+            ['s' => 3, 'v' => 'Division Balance (LKR)'],
         ];
 
-        // Initial Opening Balance row
-        $running = (float)$report['effective_opening_balance'];
-        $rows[] = [
-            ['s' => 8, 'v' => '—'],
-            ['s' => 8, 'v' => $metadata['start_date']],
-            ['s' => 8, 'v' => 'Balance B/F'],
-            ['s' => 8, 'v' => 'Shared Fund'],
-            ['s' => 4, 'v' => 'Opening Balance as of ' . $metadata['start_date']],
-            ['s' => 6, 'v' => '—'],
-            ['s' => 6, 'v' => '—'],
-            ['s' => 6, 't' => 'number', 'v' => $running],
-        ];
+        if (!$isOverview) {
+            $rows[] = [
+                ['s' => 8, 'v' => '—'],
+                ['s' => 8, 'v' => $metadata['start_date']],
+                ['s' => 8, 'v' => 'Balance B/F'],
+                ['s' => 8, 'v' => (string)($report['division_name'] ?? '')],
+                ['s' => 4, 'v' => 'Opening Balance as of ' . $metadata['start_date']],
+                ['s' => 6, 'v' => '—'],
+                ['s' => 6, 'v' => '—'],
+                ['s' => 6, 't' => 'number', 'v' => (float)$report['effective_opening_balance']],
+            ];
+        }
 
         $isZebra = false;
         foreach ($ledger as $t) {
@@ -817,68 +835,82 @@ class ExpenseExportService {
 
             $isAdd = ($t['transaction_type'] === 'Addition');
             $amt = (float)$t['amount'];
-            if ($isAdd) {
-                $running += $amt;
-            } else {
-                $running -= $amt;
-            }
+            $divBalance = (float)($t['running_balance'] ?? 0);
 
             $rows[] = [
                 ['s' => $centerStyle, 'v' => (string)$t['id']],
                 ['s' => $centerStyle, 'v' => (string)$t['transaction_date']],
                 ['s' => $centerStyle, 'v' => (string)$t['transaction_type']],
-                ['s' => $centerStyle, 'v' => (string)($t['division_name'] ?? 'Shared Fund')],
+                ['s' => $centerStyle, 'v' => (string)($t['division_name'] ?? 'Unassigned')],
                 ['s' => $textStyle, 'v' => (string)$t['description']],
                 ['s' => $numStyle, 't' => $isAdd ? 'number' : 'string', 'v' => $isAdd ? $amt : '—'],
                 ['s' => $numStyle, 't' => !$isAdd ? 'number' : 'string', 'v' => !$isAdd ? $amt : '—'],
-                ['s' => $numStyle, 't' => 'number', 'v' => $running],
+                ['s' => $numStyle, 't' => 'number', 'v' => $divBalance],
             ];
             $isZebra = !$isZebra;
         }
 
-        // Summary row
-        $rows[] = [
-            ['s' => 10, 'v' => 'CLOSING BALANCE'],
-            ['s' => 10, 'v' => ''],
-            ['s' => 10, 'v' => ''],
-            ['s' => 10, 'v' => ''],
-            ['s' => 10, 'v' => 'Period Net Change: LKR ' . number_format($report['net_change'], 2)],
-            ['s' => 11, 't' => 'number', 'v' => (float)$report['period_additions']],
-            ['s' => 11, 't' => 'number', 'v' => (float)$report['period_deductions']],
-            ['s' => 11, 't' => 'number', 'v' => (float)$report['closing_balance']],
-        ];
+        if (!$isOverview) {
+            $rows[] = [
+                ['s' => 10, 'v' => 'CLOSING BALANCE'],
+                ['s' => 10, 'v' => ''],
+                ['s' => 10, 'v' => ''],
+                ['s' => 10, 'v' => (string)($report['division_name'] ?? '')],
+                ['s' => 10, 'v' => 'Period Net Change: LKR ' . number_format($report['net_change'], 2)],
+                ['s' => 11, 't' => 'number', 'v' => (float)$report['period_additions']],
+                ['s' => 11, 't' => 'number', 'v' => (float)$report['period_deductions']],
+                ['s' => 11, 't' => 'number', 'v' => (float)$report['closing_balance']],
+            ];
+        }
 
         return TinyTogsXlsxWriter::createWorkbook('Petty Cash Report', $colWidths, $rows);
     }
 
     /**
-     * Generate PDF export for Shared Petty Cash ledger (Landscape A4)
+     * Generate PDF export for Independent Petty Cash ledger (Landscape A4)
      */
     public static function exportPettyCashPdf(array $metadata, array $ledger, array $report): string {
+        $isOverview = !empty($report['is_overview']);
         $pdf = new TinyTogsPdfReport('L', 'mm', 'A4');
-        $pdf->reportTitle = 'Shared Petty Cash Ledger & Financial Statement';
+        $pdf->reportTitle = $isOverview
+            ? 'Petty Cash Ledger Overview (3 Independent Funds)'
+            : ($report['division_name'] ?? '') . ' Petty Cash Ledger & Statement';
         $pdf->periodLabel = $metadata['period'];
-        $pdf->divisionLabel = 'Shared Fund (Shop, Town, Café)';
+        $pdf->divisionLabel = $isOverview
+            ? 'Independent Funds: Shop | Town | Café'
+            : ($report['division_name'] ?? '') . ' Petty Cash Fund';
         $pdf->AliasNbPages();
         $pdf->AddPage();
 
-        $pdf->renderKpiBox([
-            ['label' => 'Effective Opening', 'value' => format_currency($report['effective_opening_balance'])],
-            ['label' => 'Total Additions (+)', 'value' => format_currency($report['period_additions'])],
-            ['label' => 'Total Deductions (-)', 'value' => format_currency($report['period_deductions'])],
-            ['label' => 'Period Net Change', 'value' => ($report['net_change'] >= 0 ? '+' : '') . format_currency($report['net_change'])],
-            ['label' => 'Closing Balance', 'value' => format_currency($report['closing_balance'])],
-        ]);
+        if ($isOverview) {
+            $kpis = [];
+            foreach ([1, 2, 3] as $dId) {
+                $ds = $report['divisions'][$dId];
+                $kpis[] = [
+                    'label' => $ds['division_name'] . ' Closing',
+                    'value' => format_currency($ds['closing_balance'])
+                ];
+            }
+            $pdf->renderKpiBox($kpis);
+        } else {
+            $pdf->renderKpiBox([
+                ['label' => 'Effective Opening', 'value' => format_currency($report['effective_opening_balance'])],
+                ['label' => 'Total Additions (+)', 'value' => format_currency($report['period_additions'])],
+                ['label' => 'Total Deductions (-)', 'value' => format_currency($report['period_deductions'])],
+                ['label' => 'Period Net Change', 'value' => ($report['net_change'] >= 0 ? '+' : '') . format_currency($report['net_change'])],
+                ['label' => 'Closing Balance', 'value' => format_currency($report['closing_balance'])],
+            ]);
+        }
 
         $cols = [
             ['title' => 'ID', 'w' => 14, 'align' => 'C'],
             ['title' => 'Date', 'w' => 22, 'align' => 'C'],
             ['title' => 'Type', 'w' => 24, 'align' => 'C'],
-            ['title' => 'Division', 'w' => 28, 'align' => 'C'],
+            ['title' => 'Division Fund', 'w' => 28, 'align' => 'C'],
             ['title' => 'Description', 'w' => 95, 'align' => 'L'],
             ['title' => 'Addition (LKR)', 'w' => 30, 'align' => 'R'],
             ['title' => 'Deduction (LKR)', 'w' => 30, 'align' => 'R'],
-            ['title' => 'Balance (LKR)', 'w' => 34, 'align' => 'R'],
+            ['title' => 'Div. Balance (LKR)', 'w' => 34, 'align' => 'R'],
         ];
 
         $drawHeader = function() use ($pdf, $cols) {
@@ -893,20 +925,20 @@ class ExpenseExportService {
 
         $drawHeader();
 
-        // Starting Balance Row
-        $running = (float)$report['effective_opening_balance'];
-        $pdf->SetFont('Arial', 'I', 8);
-        $pdf->SetFillColor(241, 245, 249);
-        $pdf->SetTextColor(71, 85, 105);
-        $pdf->Cell(14, 6, '—', 1, 0, 'C', true);
-        $pdf->Cell(22, 6, $metadata['start_date'], 1, 0, 'C', true);
-        $pdf->Cell(24, 6, 'Balance B/F', 1, 0, 'C', true);
-        $pdf->Cell(28, 6, 'Shared Fund', 1, 0, 'C', true);
-        $pdf->Cell(95, 6, export_pdf_clean('Starting Balance as of ' . $metadata['start_date']), 1, 0, 'L', true);
-        $pdf->Cell(30, 6, '—', 1, 0, 'R', true);
-        $pdf->Cell(30, 6, '—', 1, 0, 'R', true);
-        $pdf->SetFont('Arial', 'B', 8);
-        $pdf->Cell(34, 6, number_format($running, 2), 1, 1, 'R', true);
+        if (!$isOverview) {
+            $pdf->SetFont('Arial', 'I', 8);
+            $pdf->SetFillColor(241, 245, 249);
+            $pdf->SetTextColor(71, 85, 105);
+            $pdf->Cell(14, 6, '—', 1, 0, 'C', true);
+            $pdf->Cell(22, 6, $metadata['start_date'], 1, 0, 'C', true);
+            $pdf->Cell(24, 6, 'Balance B/F', 1, 0, 'C', true);
+            $pdf->Cell(28, 6, export_pdf_clean($report['division_name'] ?? ''), 1, 0, 'C', true);
+            $pdf->Cell(95, 6, export_pdf_clean('Starting Balance as of ' . $metadata['start_date']), 1, 0, 'L', true);
+            $pdf->Cell(30, 6, '—', 1, 0, 'R', true);
+            $pdf->Cell(30, 6, '—', 1, 0, 'R', true);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->Cell(34, 6, number_format((float)$report['effective_opening_balance'], 2), 1, 1, 'R', true);
+        }
 
         // Transactions
         $pdf->SetFont('Arial', '', 8);
@@ -928,32 +960,29 @@ class ExpenseExportService {
 
             $isAdd = ($t['transaction_type'] === 'Addition');
             $amt = (float)$t['amount'];
-            if ($isAdd) {
-                $running += $amt;
-            } else {
-                $running -= $amt;
-            }
+            $divBalance = (float)($t['running_balance'] ?? 0);
 
             $pdf->Cell(14, 6, '#' . $t['id'], 1, 0, 'C', true);
             $pdf->Cell(22, 6, $t['transaction_date'], 1, 0, 'C', true);
             $pdf->Cell(24, 6, export_pdf_clean($t['transaction_type']), 1, 0, 'C', true);
-            $pdf->Cell(28, 6, export_pdf_clean($t['division_name'] ?? 'Shared Fund'), 1, 0, 'C', true);
+            $pdf->Cell(28, 6, export_pdf_clean($t['division_name'] ?? 'Unassigned'), 1, 0, 'C', true);
             $pdf->Cell(95, 6, export_pdf_clean(substr($t['description'], 0, 58)), 1, 0, 'L', true);
             $pdf->Cell(30, 6, $isAdd ? number_format($amt, 2) : '—', 1, 0, 'R', true);
             $pdf->Cell(30, 6, !$isAdd ? number_format($amt, 2) : '—', 1, 0, 'R', true);
-            $pdf->Cell(34, 6, number_format($running, 2), 1, 1, 'R', true);
+            $pdf->Cell(34, 6, number_format($divBalance, 2), 1, 1, 'R', true);
 
             $isZebra = !$isZebra;
         }
 
-        // Summary closing row
-        $pdf->checkPageBreak(8);
-        $pdf->SetFont('Arial', 'B', 8);
-        $pdf->SetFillColor(226, 232, 240);
-        $pdf->Cell(183, 7, 'CLOSING BALANCE AS OF ' . $metadata['end_date'], 1, 0, 'R', true);
-        $pdf->Cell(30, 7, number_format((float)$report['period_additions'], 2), 1, 0, 'R', true);
-        $pdf->Cell(30, 7, number_format((float)$report['period_deductions'], 2), 1, 0, 'R', true);
-        $pdf->Cell(34, 7, number_format((float)$report['closing_balance'], 2), 1, 1, 'R', true);
+        if (!$isOverview) {
+            $pdf->checkPageBreak(8);
+            $pdf->SetFont('Arial', 'B', 8);
+            $pdf->SetFillColor(226, 232, 240);
+            $pdf->Cell(183, 7, 'CLOSING BALANCE AS OF ' . $metadata['end_date'], 1, 0, 'R', true);
+            $pdf->Cell(30, 7, number_format((float)$report['period_additions'], 2), 1, 0, 'R', true);
+            $pdf->Cell(30, 7, number_format((float)$report['period_deductions'], 2), 1, 0, 'R', true);
+            $pdf->Cell(34, 7, number_format((float)$report['closing_balance'], 2), 1, 1, 'R', true);
+        }
 
         return $pdf->Output('S');
     }

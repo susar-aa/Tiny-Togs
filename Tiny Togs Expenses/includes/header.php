@@ -54,7 +54,7 @@ $user = current_user();
                 </li>
                 <li class="nav-item">
                     <a class="nav-link <?= (strpos($_SERVER['PHP_SELF'], '/petty_cash/') !== false) ? 'active fw-semibold text-primary' : '' ?>" href="<?= e(BASE_URL) ?>/petty_cash/index.php">
-                        <i class="bi bi-wallet2 me-1"></i> Shared Petty Cash
+                        <i class="bi bi-wallet2 me-1"></i> Petty Cash
                     </a>
                 </li>
                 <li class="nav-item">

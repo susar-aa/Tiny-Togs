@@ -145,56 +145,60 @@ function get_period_summary(string $startDate, string $endDate): array {
 }
 
 /**
- * Fetch shared petty cash balance and configuration status
+ * Fetch independent petty cash balances and configuration statuses for Shop (1), Town (2), and Café (3)
  *
- * @return array ['configured' => bool, 'balance' => float, 'opening_balance' => float, 'opening_date' => ?string]
+ * @return array<int, array> Indexed by division_id
  */
-function get_petty_cash_balance_status(): array {
+function get_division_petty_cash_statuses(): array {
     $db = getDb();
 
-    // 1. Check opening settings
-    $stmtSettings = $db->query("
-        SELECT id, opening_balance, opening_date 
-        FROM petty_cash_settings 
-        ORDER BY id DESC 
-        LIMIT 1
-    ");
-    $setting = $stmtSettings->fetch();
+    $sql = "
+        SELECT 
+            d.id AS division_id,
+            d.name AS division_name,
+            s.id AS setting_id,
+            s.opening_balance,
+            s.opening_date,
+            COALESCE(tx.total_additions, 0.00) AS total_additions,
+            COALESCE(tx.total_expenses, 0.00) AS total_expenses
+        FROM divisions d
+        LEFT JOIN petty_cash_settings s ON s.division_id = d.id
+        LEFT JOIN (
+            SELECT 
+                division_id,
+                COALESCE(SUM(CASE WHEN transaction_type = 'Addition' THEN amount ELSE 0.00 END), 0.00) AS total_additions,
+                COALESCE(SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0.00 END), 0.00) AS total_expenses
+            FROM petty_cash_transactions
+            WHERE division_id IS NOT NULL
+            GROUP BY division_id
+        ) tx ON tx.division_id = d.id
+        WHERE d.id IN (1, 2, 3)
+        ORDER BY d.id ASC
+    ";
 
-    if (!$setting) {
-        return [
-            'configured'      => false,
-            'balance'         => 0.00,
-            'opening_balance' => 0.00,
-            'opening_date'    => null,
-            'total_additions' => 0.00,
-            'total_expenses'  => 0.00
+    $rows = $db->query($sql)->fetchAll();
+    $statuses = [];
+
+    foreach ($rows as $row) {
+        $divId = (int)$row['division_id'];
+        $configured = ($row['setting_id'] !== null);
+        $opening = $configured ? (float)$row['opening_balance'] : 0.00;
+        $additions = (float)$row['total_additions'];
+        $expenses  = (float)$row['total_expenses'];
+
+        $statuses[$divId] = [
+            'division_id'     => $divId,
+            'division_name'   => $row['division_name'],
+            'configured'      => $configured,
+            'balance'         => $opening + $additions - $expenses,
+            'opening_balance' => $opening,
+            'opening_date'    => $row['opening_date'] ?? null,
+            'total_additions' => $additions,
+            'total_expenses'  => $expenses,
         ];
     }
 
-    $openingBalance = (float)$setting['opening_balance'];
-
-    // 2. Fetch all transaction additions and deductions
-    $stmtTx = $db->query("
-        SELECT 
-            COALESCE(SUM(CASE WHEN transaction_type = 'Addition' THEN amount ELSE 0.00 END), 0.00) AS total_additions,
-            COALESCE(SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0.00 END), 0.00) AS total_expenses
-        FROM petty_cash_transactions
-    ");
-    $txTotals = $stmtTx->fetch();
-
-    $additions = (float)($txTotals['total_additions'] ?? 0.00);
-    $expenses  = (float)($txTotals['total_expenses'] ?? 0.00);
-    $currentBalance = $openingBalance + $additions - $expenses;
-
-    return [
-        'configured'      => true,
-        'balance'         => $currentBalance,
-        'opening_balance' => $openingBalance,
-        'opening_date'    => $setting['opening_date'],
-        'total_additions' => $additions,
-        'total_expenses'  => $expenses
-    ];
+    return $statuses;
 }
 
 /**

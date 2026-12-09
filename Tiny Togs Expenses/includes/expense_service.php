@@ -10,51 +10,69 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/audit_service.php';
 
 /**
- * Get available petty cash balance, optionally excluding an existing expense deduction
+ * Get available petty cash balance for a specific division, optionally excluding an existing expense deduction
  *
+ * @param int $divisionId (1=Shop, 2=Town, 3=Café)
  * @param int|null $excludeExpenseId
- * @return array ['configured' => bool, 'balance' => float, 'opening_balance' => float]
+ * @return array ['configured' => bool, 'balance' => float, 'opening_balance' => float, 'division_id' => int]
  */
-function get_available_petty_cash_balance(?int $excludeExpenseId = null): array {
+function get_available_petty_cash_balance(int $divisionId, ?int $excludeExpenseId = null): array {
+    if (!in_array($divisionId, [1, 2, 3], true)) {
+        return [
+            'configured'      => false,
+            'balance'         => 0.00,
+            'opening_balance' => 0.00,
+            'division_id'     => $divisionId
+        ];
+    }
+
     $db = getDb();
 
-    // 1. Fetch latest opening setting
-    $stmtSetting = $db->query("
+    // 1. Fetch opening setting for this specific division
+    $stmtSetting = $db->prepare("
         SELECT id, opening_balance, opening_date 
         FROM petty_cash_settings 
-        ORDER BY id DESC 
+        WHERE division_id = :div_id
         LIMIT 1
     ");
+    $stmtSetting->execute([':div_id' => $divisionId]);
     $setting = $stmtSetting->fetch();
 
     if (!$setting) {
         return [
             'configured'      => false,
             'balance'         => 0.00,
-            'opening_balance' => 0.00
+            'opening_balance' => 0.00,
+            'division_id'     => $divisionId
         ];
     }
 
     $opening = (float)$setting['opening_balance'];
 
-    // 2. Sum additions and deductions (optionally excluding a specified expense)
+    // 2. Sum additions and deductions strictly for this division
     if ($excludeExpenseId !== null) {
         $sql = "
             SELECT 
                 COALESCE(SUM(CASE WHEN transaction_type = 'Addition' THEN amount ELSE 0.00 END), 0.00) AS total_additions,
-                COALESCE(SUM(CASE WHEN transaction_type = 'Expense' AND expense_id != :exclude_id THEN amount ELSE 0.00 END), 0.00) AS total_expenses
+                COALESCE(SUM(CASE WHEN transaction_type = 'Expense' AND (expense_id IS NULL OR expense_id != :exclude_id) THEN amount ELSE 0.00 END), 0.00) AS total_expenses
             FROM petty_cash_transactions
+            WHERE division_id = :div_id
         ";
         $stmtTx = $db->prepare($sql);
-        $stmtTx->execute([':exclude_id' => $excludeExpenseId]);
+        $stmtTx->execute([
+            ':div_id'     => $divisionId,
+            ':exclude_id' => $excludeExpenseId
+        ]);
     } else {
         $sql = "
             SELECT 
                 COALESCE(SUM(CASE WHEN transaction_type = 'Addition' THEN amount ELSE 0.00 END), 0.00) AS total_additions,
                 COALESCE(SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0.00 END), 0.00) AS total_expenses
             FROM petty_cash_transactions
+            WHERE division_id = :div_id
         ";
-        $stmtTx = $db->query($sql);
+        $stmtTx = $db->prepare($sql);
+        $stmtTx->execute([':div_id' => $divisionId]);
     }
     $tx = $stmtTx->fetch();
 
@@ -65,7 +83,8 @@ function get_available_petty_cash_balance(?int $excludeExpenseId = null): array 
     return [
         'configured'      => true,
         'balance'         => $available,
-        'opening_balance' => $opening
+        'opening_balance' => $opening,
+        'division_id'     => $divisionId
     ];
 }
 
@@ -194,31 +213,37 @@ function create_shop_expense(array $input, int $divisionId = 1): array {
 
     $d = $validation['data'];
     $db = getDb();
-
-    // Check Petty Cash balance if paying via Petty Cash
-    if ($d['payment_method'] === 'Petty Cash') {
-        $pcState = get_available_petty_cash_balance(null);
-        if (!$pcState['configured']) {
-            return [
-                'success' => false,
-                'errors'  => ['payment_method' => 'Petty Cash fund is not configured. Please initialize opening balance first.'],
-                'message' => 'Shared petty cash balance is not configured yet. Please configure the initial balance or select another payment method.'
-            ];
-        }
-
-        if ($pcState['balance'] < $d['amount']) {
-            $availFmt = number_format($pcState['balance'], 2);
-            $reqFmt = number_format($d['amount'], 2);
-            return [
-                'success' => false,
-                'errors'  => ['amount' => "Insufficient petty cash (Available: Rs. {$availFmt})."],
-                'message' => "Insufficient shared petty cash balance. Available: Rs. {$availFmt}, Requested: Rs. {$reqFmt}. Transaction rejected."
-            ];
-        }
-    }
+    $divLabel = match ($divisionId) { 1 => 'Shop', 2 => 'Town', 3 => 'Café', default => 'Division' };
 
     $db->beginTransaction();
     try {
+        // Lock & check division's Petty Cash balance inside transaction if paying via Petty Cash
+        if ($d['payment_method'] === 'Petty Cash') {
+            $stmtLock = $db->prepare("SELECT id FROM petty_cash_settings WHERE division_id = :div_id LIMIT 1 FOR UPDATE");
+            $stmtLock->execute([':div_id' => $divisionId]);
+            $pcState = get_available_petty_cash_balance($divisionId, null);
+
+            if (!$pcState['configured']) {
+                $db->rollBack();
+                return [
+                    'success' => false,
+                    'errors'  => ['payment_method' => "{$divLabel} Petty Cash fund is not configured. Please initialize opening balance first."],
+                    'message' => "{$divLabel} petty cash balance is not configured yet. Please configure the initial balance or select another payment method."
+                ];
+            }
+
+            if ($pcState['balance'] < $d['amount']) {
+                $db->rollBack();
+                $availFmt = number_format($pcState['balance'], 2);
+                $reqFmt = number_format($d['amount'], 2);
+                return [
+                    'success' => false,
+                    'errors'  => ['amount' => "Insufficient {$divLabel} petty cash (Available: Rs. {$availFmt})."],
+                    'message' => "Insufficient {$divLabel} petty cash balance. Available: Rs. {$availFmt}, Requested: Rs. {$reqFmt}. Transaction rejected."
+                ];
+            }
+        }
+
         // 1. Insert into expenses
         $stmtExp = $db->prepare("
             INSERT INTO expenses (
@@ -328,33 +353,40 @@ function update_shop_expense(int $expenseId, array $input, int $divisionId = 1):
 
     $d = $validation['data'];
 
-    // 3. Check Petty Cash rules
-    if ($d['payment_method'] === 'Petty Cash') {
-        // Exclude current expense's deduction if it was previously Petty Cash
-        $excludeId = ($old['payment_method'] === 'Petty Cash') ? $expenseId : null;
-        $pcState = get_available_petty_cash_balance($excludeId);
-
-        if (!$pcState['configured']) {
-            return [
-                'success' => false,
-                'errors'  => ['payment_method' => 'Petty Cash fund is not configured.'],
-                'message' => 'Shared petty cash is not configured. Please initialize opening balance first.'
-            ];
-        }
-
-        if ($pcState['balance'] < $d['amount']) {
-            $availFmt = number_format($pcState['balance'], 2);
-            $reqFmt = number_format($d['amount'], 2);
-            return [
-                'success' => false,
-                'errors'  => ['amount' => "Insufficient petty cash (Available: Rs. {$availFmt})."],
-                'message' => "Insufficient shared petty cash balance. Available: Rs. {$availFmt}, Requested: Rs. {$reqFmt}. Transaction rejected."
-            ];
-        }
-    }
+    $divLabel = match ($divisionId) { 1 => 'Shop', 2 => 'Town', 3 => 'Café', default => 'Division' };
 
     $db->beginTransaction();
     try {
+        // 3. Lock & check division's Petty Cash rules inside transaction
+        if ($d['payment_method'] === 'Petty Cash') {
+            $stmtLock = $db->prepare("SELECT id FROM petty_cash_settings WHERE division_id = :div_id LIMIT 1 FOR UPDATE");
+            $stmtLock->execute([':div_id' => $divisionId]);
+
+            // Exclude current expense's deduction if it was previously Petty Cash
+            $excludeId = ($old['payment_method'] === 'Petty Cash') ? $expenseId : null;
+            $pcState = get_available_petty_cash_balance($divisionId, $excludeId);
+
+            if (!$pcState['configured']) {
+                $db->rollBack();
+                return [
+                    'success' => false,
+                    'errors'  => ['payment_method' => "{$divLabel} Petty Cash fund is not configured."],
+                    'message' => "{$divLabel} petty cash is not configured. Please initialize opening balance first."
+                ];
+            }
+
+            if ($pcState['balance'] < $d['amount']) {
+                $db->rollBack();
+                $availFmt = number_format($pcState['balance'], 2);
+                $reqFmt = number_format($d['amount'], 2);
+                return [
+                    'success' => false,
+                    'errors'  => ['amount' => "Insufficient {$divLabel} petty cash (Available: Rs. {$availFmt})."],
+                    'message' => "Insufficient {$divLabel} petty cash balance. Available: Rs. {$availFmt}, Requested: Rs. {$reqFmt}. Transaction rejected."
+                ];
+            }
+        }
+
         // 4. Update the expense record
         $stmtUpdate = $db->prepare("
             UPDATE expenses SET 

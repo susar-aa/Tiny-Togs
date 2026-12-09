@@ -85,11 +85,14 @@ CREATE TABLE IF NOT EXISTS `expenses` (
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `petty_cash_settings` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `division_id` INT UNSIGNED NOT NULL,
   `opening_balance` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
   `opening_date` DATE NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`)
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pcs_division` (`division_id`),
+  CONSTRAINT `fk_pcs_division` FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -105,9 +108,12 @@ CREATE TABLE IF NOT EXISTS `petty_cash_transactions` (
   `amount` DECIMAL(12,2) NOT NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_pct_expense` (`expense_id`),
   KEY `idx_pct_date` (`transaction_date`),
   KEY `idx_pct_type` (`transaction_type`),
+  KEY `idx_pct_division` (`division_id`),
   KEY `idx_pct_date_type` (`transaction_date`, `transaction_type`),
+  KEY `idx_pct_div_date_type` (`division_id`, `transaction_date`, `transaction_type`),
   CONSTRAINT `fk_pct_division` FOREIGN KEY (`division_id`) REFERENCES `divisions` (`id`) ON UPDATE CASCADE ON DELETE SET NULL,
   CONSTRAINT `fk_pct_expense` FOREIGN KEY (`expense_id`) REFERENCES `expenses` (`id`) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

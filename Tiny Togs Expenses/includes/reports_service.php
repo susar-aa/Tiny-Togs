@@ -357,110 +357,151 @@ function reports_get_daily_timeline(PDO $pdo, ?int $divisionId, string $startDat
 }
 
 /**
- * Shared Petty Cash Financial Report
- * Correctly computes opening balance as of start date, period additions,
- * period deductions by division, net change, and period closing balance.
+ * Independent Petty Cash Financial Report
+ * Supports a specific division (Shop=1, Town=2, Café=3) or an overview showing all 3 funds separately.
  *
  * @param PDO $pdo
  * @param string $startDate
  * @param string $endDate
+ * @param int|null $divisionId
  * @return array
  */
-function reports_get_petty_cash_report(PDO $pdo, string $startDate, string $endDate): array {
-    // 1. Base opening balance
-    $baseStmt = $pdo->query("SELECT opening_balance, opening_date FROM petty_cash_settings ORDER BY id ASC LIMIT 1");
-    $baseRow = $baseStmt->fetch();
-    $baseOpening = (float)($baseRow['opening_balance'] ?? 0.00);
+function reports_get_petty_cash_report(PDO $pdo, string $startDate, string $endDate, ?int $divisionId = null): array {
+    $targetDiv = ($divisionId !== null && in_array($divisionId, [1, 2, 3], true)) ? $divisionId : null;
 
-    // 2. Net transactions prior to startDate
-    $priorSql = "SELECT 
-                    COALESCE(SUM(CASE WHEN transaction_type = 'Addition' THEN amount ELSE 0 END), 0.00) AS prior_additions,
-                    COALESCE(SUM(CASE WHEN transaction_type = 'Expense' THEN amount ELSE 0 END), 0.00) AS prior_deductions
-                 FROM petty_cash_transactions
-                 WHERE transaction_date < :start_date";
-    $priorStmt = $pdo->prepare($priorSql);
-    $priorStmt->execute(['start_date' => $startDate]);
-    $prior = $priorStmt->fetch();
-    $priorAdditions = (float)($prior['prior_additions'] ?? 0);
-    $priorDeductions = (float)($prior['prior_deductions'] ?? 0);
+    // 1. Batched per-division settings + prior + period aggregates (no N+1)
+    $aggSql = "
+        SELECT 
+            d.id AS division_id,
+            d.name AS division_name,
+            s.opening_balance AS base_opening_balance,
+            s.opening_date AS base_opening_date,
+            COALESCE(SUM(CASE WHEN t.transaction_date < :start_date_1 AND t.transaction_type = 'Addition' THEN t.amount ELSE 0 END), 0.00) AS prior_additions,
+            COALESCE(SUM(CASE WHEN t.transaction_date < :start_date_2 AND t.transaction_type = 'Expense' THEN t.amount ELSE 0 END), 0.00) AS prior_deductions,
+            COALESCE(SUM(CASE WHEN t.transaction_date BETWEEN :start_date_3 AND :end_date_1 AND t.transaction_type = 'Addition' THEN t.amount ELSE 0 END), 0.00) AS period_additions,
+            COUNT(CASE WHEN t.transaction_date BETWEEN :start_date_4 AND :end_date_2 AND t.transaction_type = 'Addition' THEN 1 END) AS period_addition_count,
+            COALESCE(SUM(CASE WHEN t.transaction_date BETWEEN :start_date_5 AND :end_date_3 AND t.transaction_type = 'Expense' THEN t.amount ELSE 0 END), 0.00) AS period_deductions,
+            COUNT(CASE WHEN t.transaction_date BETWEEN :start_date_6 AND :end_date_4 AND t.transaction_type = 'Expense' THEN 1 END) AS period_deduction_count
+        FROM divisions d
+        LEFT JOIN petty_cash_settings s ON s.division_id = d.id
+        LEFT JOIN petty_cash_transactions t ON t.division_id = d.id
+        WHERE d.id IN (1, 2, 3)
+    ";
+    $aggParams = [
+        ':start_date_1' => $startDate,
+        ':start_date_2' => $startDate,
+        ':start_date_3' => $startDate,
+        ':end_date_1'   => $endDate,
+        ':start_date_4' => $startDate,
+        ':end_date_2'   => $endDate,
+        ':start_date_5' => $startDate,
+        ':end_date_3'   => $endDate,
+        ':start_date_6' => $startDate,
+        ':end_date_4'   => $endDate,
+    ];
+    if ($targetDiv !== null) {
+        $aggSql .= " AND d.id = :target_div";
+        $aggParams[':target_div'] = $targetDiv;
+    }
+    $aggSql .= " GROUP BY d.id, d.name, s.opening_balance, s.opening_date ORDER BY d.id ASC";
 
-    $effectiveOpeningBalance = $baseOpening + $priorAdditions - $priorDeductions;
+    $aggStmt = $pdo->prepare($aggSql);
+    $aggStmt->execute($aggParams);
+    $divRows = $aggStmt->fetchAll();
 
-    // 3. Period Additions
-    $periodAddSql = "SELECT 
-                        COALESCE(SUM(amount), 0.00) AS total_additions,
-                        COUNT(id) AS addition_count
-                     FROM petty_cash_transactions
-                     WHERE transaction_type = 'Addition'
-                       AND transaction_date BETWEEN :start_date AND :end_date";
-    $addStmt = $pdo->prepare($periodAddSql);
-    $addStmt->execute(['start_date' => $startDate, 'end_date' => $endDate]);
-    $addRes = $addStmt->fetch();
-    $periodAdditions = (float)($addRes['total_additions'] ?? 0);
-    $periodAdditionCount = (int)($addRes['addition_count'] ?? 0);
+    $divisionsSummary = [];
+    foreach ($divRows as $row) {
+        $dId = (int)$row['division_id'];
+        $baseOpening = (float)($row['base_opening_balance'] ?? 0.00);
+        $effectiveOpening = $baseOpening + (float)$row['prior_additions'] - (float)$row['prior_deductions'];
+        $periodAdd = (float)$row['period_additions'];
+        $periodDed = (float)$row['period_deductions'];
+        $netChange = $periodAdd - $periodDed;
+        $closing = $effectiveOpening + $netChange;
 
-    // 4. Period Deductions by division
-    $periodDedSql = "SELECT 
-                        COALESCE(SUM(amount), 0.00) AS total_deductions,
-                        COUNT(id) AS deduction_count,
-                        COALESCE(SUM(CASE WHEN division_id = 1 THEN amount ELSE 0 END), 0.00) AS shop_deductions,
-                        COUNT(CASE WHEN division_id = 1 THEN 1 END) AS shop_count,
-                        COALESCE(SUM(CASE WHEN division_id = 2 THEN amount ELSE 0 END), 0.00) AS town_deductions,
-                        COUNT(CASE WHEN division_id = 2 THEN 1 END) AS town_count,
-                        COALESCE(SUM(CASE WHEN division_id = 3 THEN amount ELSE 0 END), 0.00) AS cafe_deductions,
-                        COUNT(CASE WHEN division_id = 3 THEN 1 END) AS cafe_count
-                     FROM petty_cash_transactions
-                     WHERE transaction_type = 'Expense'
-                       AND transaction_date BETWEEN :start_date AND :end_date";
-    $dedStmt = $pdo->prepare($periodDedSql);
-    $dedStmt->execute(['start_date' => $startDate, 'end_date' => $endDate]);
-    $dedRes = $dedStmt->fetch();
+        $divisionsSummary[$dId] = [
+            'division_id'               => $dId,
+            'division_name'             => $row['division_name'],
+            'configured'                => ($row['base_opening_date'] !== null),
+            'base_opening_date'         => $row['base_opening_date'],
+            'effective_opening_balance' => $effectiveOpening,
+            'period_additions'          => $periodAdd,
+            'period_addition_count'     => (int)$row['period_addition_count'],
+            'period_deductions'         => $periodDed,
+            'period_deduction_count'    => (int)$row['period_deduction_count'],
+            'net_change'                => $netChange,
+            'closing_balance'           => $closing,
+        ];
+    }
 
-    $periodDeductions = (float)($dedRes['total_deductions'] ?? 0);
-    $periodDeductionCount = (int)($dedRes['deduction_count'] ?? 0);
-    $shopDeductions = (float)($dedRes['shop_deductions'] ?? 0);
-    $townDeductions = (float)($dedRes['town_deductions'] ?? 0);
-    $cafeDeductions = (float)($dedRes['cafe_deductions'] ?? 0);
+    // 2. Period ledger transactions with independent per-division running balance
+    $ledgerWhere = "r.transaction_date BETWEEN :start_date AND :end_date";
+    $ledgerParams = [':start_date' => $startDate, ':end_date' => $endDate];
+    if ($targetDiv !== null) {
+        $ledgerWhere .= " AND r.division_id = :div_id";
+        $ledgerParams[':div_id'] = $targetDiv;
+    }
 
-    // Net change and closing
-    $netChange = $periodAdditions - $periodDeductions;
-    $closingBalance = $effectiveOpeningBalance + $netChange;
-
-    // 5. Period ledger transactions with explicit JOIN
-    $ledgerSql = "SELECT 
-                    t.id,
-                    t.transaction_date,
-                    t.transaction_type,
-                    t.division_id,
-                    d.name AS division_name,
-                    t.expense_id,
-                    t.description,
-                    t.amount,
-                    t.created_at
-                  FROM petty_cash_transactions t
-                  LEFT JOIN divisions d ON t.division_id = d.id
-                  WHERE t.transaction_date BETWEEN :start_date AND :end_date
-                  ORDER BY t.transaction_date ASC, t.id ASC";
+    $ledgerSql = "
+        WITH ranked AS (
+            SELECT 
+                t.id,
+                t.transaction_date,
+                t.transaction_type,
+                t.division_id,
+                t.expense_id,
+                t.description,
+                t.amount,
+                t.created_at,
+                (COALESCE(s.opening_balance, 0.00) + SUM(CASE WHEN t.transaction_type = 'Addition' THEN t.amount ELSE -t.amount END)
+                    OVER (PARTITION BY t.division_id ORDER BY t.transaction_date ASC, t.id ASC)) AS running_balance
+            FROM petty_cash_transactions t
+            LEFT JOIN petty_cash_settings s ON s.division_id = t.division_id
+        )
+        SELECT 
+            r.id,
+            r.transaction_date,
+            r.transaction_type,
+            r.division_id,
+            d.name AS division_name,
+            r.expense_id,
+            r.description,
+            r.amount,
+            r.running_balance,
+            r.created_at
+        FROM ranked r
+        LEFT JOIN divisions d ON r.division_id = d.id
+        WHERE {$ledgerWhere}
+        ORDER BY r.transaction_date ASC, r.id ASC
+    ";
     $ledgerStmt = $pdo->prepare($ledgerSql);
-    $ledgerStmt->execute(['start_date' => $startDate, 'end_date' => $endDate]);
+    $ledgerStmt->execute($ledgerParams);
     $ledger = $ledgerStmt->fetchAll();
 
+    if ($targetDiv !== null && isset($divisionsSummary[$targetDiv])) {
+        $single = $divisionsSummary[$targetDiv];
+        return array_merge($single, [
+            'is_overview' => false,
+            'divisions'   => $divisionsSummary,
+            'ledger'      => $ledger,
+        ]);
+    }
+
+    // Overview mode (all 3 funds shown separately, never merged into a single shared balance)
     return [
-        'base_opening_date'        => $baseRow['opening_date'] ?? null,
-        'effective_opening_balance'=> $effectiveOpeningBalance,
-        'period_additions'         => $periodAdditions,
-        'period_addition_count'    => $periodAdditionCount,
-        'period_deductions'        => $periodDeductions,
-        'period_deduction_count'   => $periodDeductionCount,
-        'shop_deductions'          => $shopDeductions,
-        'shop_count'               => (int)($dedRes['shop_count'] ?? 0),
-        'town_deductions'          => $townDeductions,
-        'town_count'               => (int)($dedRes['town_count'] ?? 0),
-        'cafe_deductions'          => $cafeDeductions,
-        'cafe_count'               => (int)($dedRes['cafe_count'] ?? 0),
-        'net_change'               => $netChange,
-        'closing_balance'          => $closingBalance,
-        'ledger'                   => $ledger,
+        'is_overview'               => true,
+        'division_id'               => null,
+        'division_name'             => 'All Divisions (Independent Funds)',
+        'divisions'                 => $divisionsSummary,
+        'base_opening_date'         => null,
+        'effective_opening_balance' => 0.00,
+        'period_additions'          => array_sum(array_column($divisionsSummary, 'period_additions')),
+        'period_addition_count'     => array_sum(array_column($divisionsSummary, 'period_addition_count')),
+        'period_deductions'         => array_sum(array_column($divisionsSummary, 'period_deductions')),
+        'period_deduction_count'    => array_sum(array_column($divisionsSummary, 'period_deduction_count')),
+        'net_change'                => 0.00,
+        'closing_balance'           => 0.00,
+        'ledger'                    => $ledger,
     ];
 }
 
