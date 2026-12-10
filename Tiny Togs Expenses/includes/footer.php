@@ -17,11 +17,7 @@
         </div>
 
         <a href="https://www.trycurtiss.com" target="_blank" rel="noopener noreferrer" class="tte-curtiss-pill">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="#0f172a"/>
-                <path d="M2 12L12 17L22 12" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M2 17L12 22L22 17" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img src="<?= e(rtrim(dirname(BASE_URL), '/') . '/icons/logo.png') ?>" alt="CURTISS" style="width: 16px; height: 16px; object-fit: contain;">
             <span>Designed &amp; Developed with <strong class="text-dark">CURTISS</strong></span>
             <span class="text-muted">&middot;</span>
             <span class="fw-semibold text-dark">www.trycurtiss.com</span>

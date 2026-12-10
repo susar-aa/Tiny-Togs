@@ -94,7 +94,14 @@ if ($isLoggedIn && $currentUser) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tiny Togs — Internal Systems Portal</title>
+    <title>Curtiss Portal</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Curtiss Portal">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -237,6 +244,23 @@ if ($isLoggedIn && $currentUser) {
         .btn-logout:hover {
             background: #ffe4e8;
         }
+        .btn-install-pwa {
+            display: none;
+            background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+            color: #ffffff;
+            border: 1px solid rgba(37, 99, 235, 0.3);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .btn-install-pwa:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #4338ca 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        }
+        #pwa-install-btn-login {
+            margin: 12px auto 0;
+            padding: 8px 16px;
+            font-size: 0.78rem;
+        }
 
         /* Header */
         .portal-header {
@@ -245,17 +269,17 @@ if ($isLoggedIn && $currentUser) {
         }
 
         .portal-logo {
-            width: 54px;
-            height: 54px;
-            background: linear-gradient(145deg, #007aff, #5ac8fa);
+            width: 56px;
+            height: 56px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.08);
             border-radius: 16px;
+            padding: 8px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.5rem;
-            color: #fff;
             margin-bottom: 0.65rem;
-            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.28);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
         }
 
         .portal-header h1 {
@@ -503,17 +527,17 @@ if ($isLoggedIn && $currentUser) {
         }
 
         .pin-brand-icon {
-            width: 46px;
-            height: 46px;
-            background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.08);
             border-radius: 14px;
+            padding: 7px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.25rem;
-            color: #fff;
             margin-bottom: 0.75rem;
-            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.4);
+            box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.12);
         }
 
         .pin-dots {
@@ -852,7 +876,7 @@ if ($isLoggedIn && $currentUser) {
 <div class="pin-wrapper fade-up d1">
     <div class="pin-card" id="pin-card">
         <div class="pin-brand-icon">
-            <i class="fa-solid fa-shirt"></i>
+            <img src="icons/logo.png" alt="Curtiss Portal" style="width: 100%; height: 100%; object-fit: contain;">
         </div>
         <h2 style="font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.2rem;">Tiny Togs Portal</h2>
         <p style="font-size: 0.82rem; color: var(--secondary); margin-bottom: 0;">Enter your 5-digit PIN to continue</p>
@@ -892,15 +916,14 @@ if ($isLoggedIn && $currentUser) {
         <div class="pin-hint">
             <i class="fa-solid fa-shield-halved me-1"></i> Protected by Rate-Limited PIN Security
         </div>
+        <button type="button" class="portal-btn btn-install-pwa" id="pwa-install-btn-login" onclick="installCurtissPwa()">
+            <i class="fa-solid fa-download"></i> Install App
+        </button>
     </div>
 
     <div class="portal-footer">
         <a href="https://www.trycurtiss.com" target="_blank" rel="noopener noreferrer" class="curtiss-credit-pill" title="Designed & Developed with CURTISS">
-            <svg class="curtiss-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                <polyline points="2 17 12 22 22 17"></polyline>
-                <polyline points="2 12 12 17 22 12"></polyline>
-            </svg>
+            <img src="icons/logo.png" alt="CURTISS" class="curtiss-icon" style="width: 18px; height: 18px; object-fit: contain;">
             <span class="curtiss-text">
                 Designed &amp; Developed with <strong class="curtiss-brand">CURTISS</strong> <span class="curtiss-dot">&bull;</span> <span class="curtiss-url">www.trycurtiss.com</span>
             </span>
@@ -1026,6 +1049,9 @@ if ($isLoggedIn && $currentUser) {
         </div>
 
         <div class="topbar-actions">
+            <button type="button" class="portal-btn btn-install-pwa" id="pwa-install-btn-dash" onclick="installCurtissPwa()">
+                <i class="fa-solid fa-download"></i> Install App
+            </button>
             <?php if (!empty($currentUser['is_admin'])): ?>
                 <button type="button" class="portal-btn btn-glass" onclick="openUsersModal()">
                     <i class="fa-solid fa-users-gear text-primary"></i> Manage Users
@@ -1040,7 +1066,7 @@ if ($isLoggedIn && $currentUser) {
     <!-- Main Header -->
     <header class="portal-header fade-up d2">
         <div class="portal-logo">
-            <i class="fa-solid fa-shirt"></i>
+            <img src="icons/logo.png" alt="Curtiss Portal" style="width: 100%; height: 100%; object-fit: contain;">
         </div>
         <h1>Tiny Togs Portal</h1>
         <p>Choose a system to get started</p>
@@ -1077,11 +1103,7 @@ if ($isLoggedIn && $currentUser) {
 
     <div class="portal-footer fade-up d4">
         <a href="https://www.trycurtiss.com" target="_blank" rel="noopener noreferrer" class="curtiss-credit-pill" title="Designed & Developed with CURTISS">
-            <svg class="curtiss-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                <polyline points="2 17 12 22 22 17"></polyline>
-                <polyline points="2 12 12 17 22 12"></polyline>
-            </svg>
+            <img src="icons/logo.png" alt="CURTISS" class="curtiss-icon" style="width: 18px; height: 18px; object-fit: contain;">
             <span class="curtiss-text">
                 Designed &amp; Developed with <strong class="curtiss-brand">CURTISS</strong> <span class="curtiss-dot">&bull;</span> <span class="curtiss-url">www.trycurtiss.com</span>
             </span>
@@ -1457,6 +1479,68 @@ if ($isLoggedIn && $currentUser) {
 <?php endif; ?>
 
 <?php endif; ?>
+
+<script>
+(function () {
+    let deferredPrompt = null;
+
+    function isStandalone() {
+        return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function isIosSafari() {
+        const ua = window.navigator.userAgent;
+        const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const webkit = /WebKit/.test(ua);
+        return iOS && webkit && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    }
+
+    function setInstallButtonsVisible(show) {
+        ['pwa-install-btn-login', 'pwa-install-btn-dash'].forEach(function (id) {
+            const btn = document.getElementById(id);
+            if (btn) {
+                btn.style.display = show ? 'inline-flex' : 'none';
+            }
+        });
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+        });
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (!isStandalone()) {
+            setInstallButtonsVisible(true);
+        }
+    });
+
+    window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        setInstallButtonsVisible(false);
+    });
+
+    if (!isStandalone() && isIosSafari()) {
+        setInstallButtonsVisible(true);
+    }
+
+    window.installCurtissPwa = async function () {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+                setInstallButtonsVisible(false);
+            }
+        } else if (isIosSafari()) {
+            alert('To install Curtiss Portal on iOS: tap the Share button in Safari, then choose "Add to Home Screen".');
+        }
+    };
+})();
+</script>
 
 </body>
 </html>

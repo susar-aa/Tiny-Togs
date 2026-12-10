@@ -21,8 +21,8 @@ if (!isset($_SESSION['user_id'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tiny Togs - Automated Monthly Shift Timetable System</title>
     <!-- Favicon -->
-    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="../icons/icon-192.png" type="image/png">
+    <link rel="icon" href="../icons/icon-192.png" type="image/png">
     
     <!-- SEO & Metadata -->
     <meta name="description" content="Tiny Togs Shift Management & Automated Monthly Roster System. Built with advanced constraint solvers.">
@@ -53,6 +53,7 @@ if (!isset($_SESSION['user_id'])) {
     <!-- Top Header -->
     <header>
         <div class="logo-section" style="display: flex; align-items: center; gap: 12px;">
+            <img src="../icons/logo.png" alt="Logo" style="width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 10px; padding: 4px;">
             <div>
                 <h1 style="margin: 0; display: flex; align-items: center; gap: 0.45rem;">Tiny Togs <span>Roster System</span></h1>
                 <p style="margin: 2px 0 0 0;">Automated Shift Scheduling & Coverage Engine</p>

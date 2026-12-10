@@ -21,6 +21,7 @@ $currentPath = $_SERVER['PHP_SELF'] ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title><?= e($pageTitle) ?> â€” <?= e(APP_SHORT_NAME) ?></title>
+    <link rel="icon" type="image/png" href="<?= e(rtrim(dirname(BASE_URL), '/') . '/icons/icon-192.png') ?>">
     
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,8 +41,8 @@ $currentPath = $_SERVER['PHP_SELF'] ?? '';
 <!-- Mobile Top Bar (< 768px) -->
 <div class="tte-mobile-topbar d-flex d-md-none align-items-center justify-content-between">
     <a class="d-flex align-items-center gap-2 text-decoration-none text-dark fw-bold" href="<?= e(BASE_URL) ?>/dashboard/index.php">
-        <span class="tte-sidebar-logo" style="width: 32px; height: 32px; min-width: 32px; font-size: 1rem;">
-            <i class="bi bi-wallet2"></i>
+        <span class="tte-sidebar-logo" style="width: 32px; height: 32px; min-width: 32px; background: #ffffff; padding: 4px;">
+            <img src="<?= e(rtrim(dirname(BASE_URL), '/') . '/icons/logo.png') ?>" alt="Logo" style="width: 100%; height: 100%; object-fit: contain;">
         </span>
         <span>Tiny Togs <span class="fw-normal text-muted">Expenses</span></span>
     </a>
@@ -56,8 +57,8 @@ $currentPath = $_SERVER['PHP_SELF'] ?? '';
 <!-- Collapsible Icon-Only Hover Sidebar -->
 <aside class="tte-sidebar" id="tteSidebar" aria-label="Main Navigation">
     <a class="tte-sidebar-brand" href="<?= e(BASE_URL) ?>/dashboard/index.php" title="Tiny Togs Expenses">
-        <span class="tte-sidebar-logo">
-            <i class="bi bi-wallet2"></i>
+        <span class="tte-sidebar-logo" style="background: #ffffff; padding: 6px;">
+            <img src="<?= e(rtrim(dirname(BASE_URL), '/') . '/icons/logo.png') ?>" alt="Logo" style="width: 100%; height: 100%; object-fit: contain;">
         </span>
         <div class="tte-sidebar-brand-text">
             <div class="fw-bold tte-brand-title">Tiny Togs</div>
