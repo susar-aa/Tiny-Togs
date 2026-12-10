@@ -11,31 +11,34 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/expense_service.php';
 
 /**
- * Fetch all categories for a division with subcategory & expense usage counts
+ * Fetch all unified categories (shared across Shop, Town, and Café) with usage counts
  *
- * @param int $divisionId
  * @param bool $activeOnly
  * @param string|null $search
+ * @param string|null $statusFilter ('active'|'inactive'|null)
  * @return array
  */
-function get_categories_for_division(int $divisionId, bool $activeOnly = false, ?string $search = null): array {
+function get_all_categories(bool $activeOnly = false, ?string $search = null, ?string $statusFilter = null): array {
     $db = getDb();
 
-    $where = ["c.division_id = :div"];
-    $params = [':div' => $divisionId];
+    $where = ["1 = 1"];
+    $params = [];
 
-    if ($activeOnly) {
+    if ($activeOnly || $statusFilter === 'active') {
         $where[] = "c.is_active = 1";
+    } elseif ($statusFilter === 'inactive') {
+        $where[] = "c.is_active = 0";
     }
 
     if (!empty($search)) {
         $where[] = "c.category_name LIKE :search";
+        $params[':search'] = trim($search) . '%';
+        // Fallback to substring match only when needed, or allow full search:
         $params[':search'] = '%' . trim($search) . '%';
     }
 
     $whereSql = implode(' AND ', $where);
 
-    // Single batched query with explicit JOINs to count subcategories and expense references
     $sql = "
         SELECT 
             c.id, 
@@ -61,17 +64,20 @@ function get_categories_for_division(int $divisionId, bool $activeOnly = false, 
 }
 
 /**
- * Add a new category to a division
+ * Backwards-compatible wrapper returning unified categories
+ */
+function get_categories_for_division(int $divisionId, bool $activeOnly = false, ?string $search = null): array {
+    return get_all_categories($activeOnly, $search);
+}
+
+/**
+ * Add a new unified category (shared across Shop, Town, and Café)
  *
- * @param int $divisionId
+ * @param int $divisionId (optional, kept for backwards compatibility; stored as NULL)
  * @param string $categoryName
  * @return array ['success' => bool, 'id' => int|null, 'message' => string]
  */
 function create_category(int $divisionId, string $categoryName): array {
-    if ($divisionId < 1 || $divisionId > 3) {
-        return ['success' => false, 'message' => 'Invalid division selected.'];
-    }
-
     $name = clean_input($categoryName);
     if (empty($name)) {
         return ['success' => false, 'message' => 'Category name cannot be empty.'];
@@ -83,28 +89,28 @@ function create_category(int $divisionId, string $categoryName): array {
 
     $db = getDb();
 
-    // Check for duplicate category name within the same division
+    // Check for duplicate category name globally across all divisions
     $stmtDup = $db->prepare("
         SELECT id FROM expense_categories 
-        WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND is_active = 1
+        WHERE LOWER(category_name) = LOWER(:name) AND is_active = 1
         LIMIT 1
     ");
-    $stmtDup->execute([':div' => $divisionId, ':name' => $name]);
+    $stmtDup->execute([':name' => $name]);
     if ($stmtDup->fetch()) {
-        return ['success' => false, 'message' => "An active category named '{$name}' already exists in this division."];
+        return ['success' => false, 'message' => "An active category named '{$name}' already exists."];
     }
 
     $db->beginTransaction();
     try {
         $stmt = $db->prepare("
             INSERT INTO expense_categories (division_id, category_name, is_active, created_at) 
-            VALUES (:div, :name, 1, NOW())
+            VALUES (NULL, :name, 1, NOW())
         ");
-        $stmt->execute([':div' => $divisionId, ':name' => $name]);
+        $stmt->execute([':name' => $name]);
         $newId = (int)$db->lastInsertId();
 
         log_audit_action('CREATE_CATEGORY', 'categories', $newId, null, [
-            'division_id'   => $divisionId,
+            'division_id'   => null,
             'category_name' => $name,
             'is_active'     => 1
         ]);
@@ -116,6 +122,10 @@ function create_category(int $divisionId, string $categoryName): array {
         error_log("Error creating category: " . $e->getMessage());
         return ['success' => false, 'message' => 'Database error: ' . $e->getMessage()];
     }
+}
+
+function create_shared_category(string $categoryName): array {
+    return create_category(0, $categoryName);
 }
 
 /**
@@ -146,16 +156,16 @@ function update_category(int $categoryId, string $categoryName, int $isActive): 
 
     $divisionId = (int)$old['division_id'];
 
-    // Check duplicate name within the division if active
+    // Check duplicate name globally if active
     if ($activeVal === 1) {
         $stmtDup = $db->prepare("
             SELECT id FROM expense_categories 
-            WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
+            WHERE LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
             LIMIT 1
         ");
-        $stmtDup->execute([':div' => $divisionId, ':name' => $name, ':id' => $categoryId]);
+        $stmtDup->execute([':name' => $name, ':id' => $categoryId]);
         if ($stmtDup->fetch()) {
-            return ['success' => false, 'message' => "Another active category named '{$name}' already exists in this division."];
+            return ['success' => false, 'message' => "Another active category named '{$name}' already exists."];
         }
     }
 
@@ -206,16 +216,16 @@ function toggle_category_status(int $categoryId): array {
     $newStatus = ($cat['is_active'] == 1) ? 0 : 1;
     $statusLabel = ($newStatus == 1) ? 'activated' : 'deactivated';
 
-    // If activating, check duplicate active category name
+    // If activating, check duplicate active category name globally
     if ($newStatus === 1) {
         $stmtDup = $db->prepare("
             SELECT id FROM expense_categories 
-            WHERE division_id = :div AND LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
+            WHERE LOWER(category_name) = LOWER(:name) AND id != :id AND is_active = 1
             LIMIT 1
         ");
-        $stmtDup->execute([':div' => $cat['division_id'], ':name' => $cat['category_name'], ':id' => $categoryId]);
+        $stmtDup->execute([':name' => $cat['category_name'], ':id' => $categoryId]);
         if ($stmtDup->fetch()) {
-            return ['success' => false, 'message' => "Cannot activate: another active category with this name already exists in this division."];
+            return ['success' => false, 'message' => "Cannot activate: another active category with this name already exists."];
         }
     }
 

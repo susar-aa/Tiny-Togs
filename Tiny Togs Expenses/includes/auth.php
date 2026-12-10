@@ -9,12 +9,28 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/../config/database.php';
 
 /**
+ * Auto-initialize default admin session when Expense System login is disabled
+ * (Access is gated by the root Tiny Togs PIN Portal)
+ *
+ * @return void
+ */
+function ensure_default_admin_session(): void {
+    if (empty($_SESSION['user_id']) || empty($_SESSION['username'])) {
+        $_SESSION['user_id']      = 1;
+        $_SESSION['username']     = 'admin';
+        $_SESSION['full_name']    = 'Tiny Togs Administrator';
+        $_SESSION['logged_in_at'] = $_SESSION['logged_in_at'] ?? time();
+    }
+}
+
+/**
  * Check if current visitor is authenticated
  *
  * @return bool
  */
 function is_authenticated(): bool {
-    return !empty($_SESSION['user_id']) && !empty($_SESSION['username']);
+    ensure_default_admin_session();
+    return true;
 }
 
 /**
@@ -23,9 +39,7 @@ function is_authenticated(): bool {
  * @return array|null
  */
 function current_user(): ?array {
-    if (!is_authenticated()) {
-        return null;
-    }
+    ensure_default_admin_session();
     return [
         'id'        => (int)$_SESSION['user_id'],
         'username'  => (string)$_SESSION['username'],
@@ -35,20 +49,12 @@ function current_user(): ?array {
 }
 
 /**
- * Protect pages requiring authentication
- * Redirects to login page if unauthenticated
+ * Ensure session is initialized (no separate Expense login required)
  *
  * @return void
  */
 function require_login(): void {
-    if (!is_authenticated()) {
-        $currentUri = $_SERVER['REQUEST_URI'] ?? '';
-        if (!empty($currentUri)) {
-            $_SESSION['return_url'] = $currentUri;
-        }
-        set_flash('warning', 'Please sign in to access this page.');
-        redirect('auth/login.php');
-    }
+    ensure_default_admin_session();
 }
 
 /**

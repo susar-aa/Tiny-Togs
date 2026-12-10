@@ -1,169 +1,18 @@
 <?php
 session_start();
 
-// Handle Logout
+// Redirect logout back to root portal
 if (isset($_GET['action']) && $_GET['action'] === 'logout') {
-    session_destroy();
-    header("Location: index.php");
+    header("Location: ../");
     exit;
 }
 
-// Handle Login POST
-$login_error = '';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
-    require_once 'db.php';
-    $username = trim($_POST['username'] ?? '');
-    $password = $_POST['password'] ?? '';
-    
-    if ($username && $password) {
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE username = :username");
-        $stmt->execute(['username' => $username]);
-        $user = $stmt->fetch();
-        
-        if ($user && password_verify($password, $user['password'])) {
-            $_SESSION['user_id'] = $user['id'];
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['role'] = $user['role'];
-            header("Location: index.php");
-            exit;
-        } else {
-            $login_error = "Invalid username or password.";
-        }
-    } else {
-        $login_error = "Please fill in all fields.";
-    }
+// Auto-initialize Admin session (Portal handles authentication)
+if (!isset($_SESSION['user_id'])) {
+    $_SESSION['user_id'] = 1;
+    $_SESSION['username'] = 'admin';
+    $_SESSION['role'] = 'Admin';
 }
-
-// Check authentication
-$is_authenticated = isset($_SESSION['user_id']);
-
-if (!$is_authenticated):
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Tiny Togs Roster System</title>
-    <!-- Favicon -->
-    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
-    
-    <!-- SEO & Metadata -->
-    <meta name="description" content="Tiny Togs Shift Management & Automated Monthly Roster System. Built with advanced constraint solvers.">
-    
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://tinytogs.roaster.suzxlabs.com/">
-    <meta property="og:title" content="Tiny Togs Roster System">
-    <meta property="og:description" content="Automated monthly shift scheduling, emergency swap coordinator, and leave management engine for Tiny Togs.">
-    <meta property="og:image" content="https://tinytogs.roaster.suzxlabs.com/logo.jpg">
-
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://tinytogs.roaster.suzxlabs.com/">
-    <meta property="twitter:title" content="Tiny Togs Roster System">
-    <meta property="twitter:description" content="Automated monthly shift scheduling, emergency swap coordinator, and leave management engine for Tiny Togs.">
-    <meta property="twitter:image" content="https://tinytogs.roaster.suzxlabs.com/logo.jpg">
-    <!-- Premium Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <style>
-        body {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            margin: 0;
-            padding: 1rem;
-        }
-        .login-card {
-            background-color: rgba(255, 255, 255, 0.85);
-            -webkit-backdrop-filter: blur(20px) saturate(180%);
-            backdrop-filter: blur(20px) saturate(180%);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            border-radius: var(--radius-xl);
-            padding: 2.5rem;
-            width: 100%;
-            max-width: 400px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
-            text-align: center;
-        }
-        .login-logo {
-            font-family: "Outfit", sans-serif;
-            font-weight: 800;
-            font-size: 1.8rem;
-            color: #0f172a;
-            margin-bottom: 0.5rem;
-        }
-        .login-logo span {
-            color: var(--primary-color);
-            font-weight: 400;
-        }
-        .login-subtitle {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin-bottom: 2rem;
-        }
-        .form-group {
-            text-align: left;
-            margin-bottom: 1.25rem;
-        }
-        .form-label {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #475569;
-            margin-bottom: 0.4rem;
-            display: block;
-        }
-        .login-error {
-            background-color: rgba(255, 59, 48, 0.08);
-            border: 1px solid rgba(255, 59, 48, 0.2);
-            color: var(--danger-color);
-            padding: 0.75rem;
-            border-radius: var(--radius-md);
-            font-size: 0.8rem;
-            margin-bottom: 1.5rem;
-            font-weight: 500;
-        }
-    </style>
-</head>
-<body>
-    <div class="login-card">
-        <div class="login-logo" style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 0.5rem;">
-            <img src="logo.jpg" alt="Tiny Togs Logo" style="height: 38px; width: 38px; border-radius: 8px; object-fit: cover; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
-            <div>Tiny Togs <span style="color: var(--primary-color);">Roster</span></div>
-        </div>
-        <div class="login-subtitle">Please sign in to access the system</div>
-        
-        <?php if ($login_error): ?>
-            <div class="login-error"><?= htmlspecialchars($login_error) ?></div>
-        <?php endif; ?>
-        
-        <form method="POST" action="index.php">
-            <input type="hidden" name="login" value="1">
-            <div class="form-group">
-                <label class="form-label" for="username">Username</label>
-                <input type="text" id="username" name="username" class="form-control" placeholder="Enter username" required autocomplete="username">
-            </div>
-            <div class="form-group" style="margin-bottom: 2rem;">
-                <label class="form-label" for="password">Password</label>
-                <input type="password" id="password" name="password" class="form-control" placeholder="Enter password" required autocomplete="current-password">
-            </div>
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem;">Sign In</button>
-        </form>
-        <div style="margin-top: 2rem; border-top: 1px solid rgba(0, 0, 0, 0.08); padding-top: 1.25rem; font-size: 0.78rem; color: var(--text-muted);">
-            Developed by <a href="https://suzxlabs.com" target="_blank" rel="noopener noreferrer" style="color: var(--primary-color); font-weight: 600; text-decoration: none;">suzxlabs</a>
-        </div>
-    </div>
-</body>
-</html>
-<?php
-exit;
-endif;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -243,7 +92,7 @@ endif;
             </select>
             <div class="user-profile-widget" style="margin-left: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-left: 1px solid var(--border-color); padding-left: 1.5rem;">
                 <span class="user-badge" style="font-weight: 600; font-size: 0.8rem; color: var(--text-main);">Hi, <?= htmlspecialchars($_SESSION['username']) ?></span>
-                <a href="index.php?action=logout" class="btn btn-clear" style="min-height: auto; padding: 0.25rem 0.6rem; font-size: 0.75rem; text-decoration: none; border-color: rgba(239, 68, 68, 0.2); color: #ef4444;">Sign Out</a>
+                <a href="../" class="btn btn-clear" style="min-height: auto; padding: 0.25rem 0.6rem; font-size: 0.75rem; text-decoration: none;">Portal Home</a>
             </div>
         </div>
     </header>

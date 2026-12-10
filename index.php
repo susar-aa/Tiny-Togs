@@ -139,7 +139,11 @@ if ($isLoggedIn && $currentUser) {
             align-items: center;
             justify-content: center;
             min-height: 100vh;
-            padding: 2rem 1.5rem;
+            padding: 1rem 1.5rem;
+            background:
+                radial-gradient(800px 420px at 82% -5%, rgba(99, 102, 241, 0.12), transparent 60%),
+                radial-gradient(650px 380px at 12% 105%, rgba(14, 165, 233, 0.09), transparent 60%),
+                var(--bg);
         }
 
         .portal {
@@ -153,14 +157,11 @@ if ($isLoggedIn && $currentUser) {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 2.25rem;
-            padding: 0.6rem 1.25rem;
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 16px;
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 2px 12px rgba(0,0,0,0.03);
+            margin-bottom: 1.15rem;
+            padding: 0.25rem 0;
+            background: transparent;
+            border: none;
+            box-shadow: none;
         }
 
         .portal-user-badge {
@@ -240,29 +241,29 @@ if ($isLoggedIn && $currentUser) {
         /* Header */
         .portal-header {
             text-align: center;
-            margin-bottom: 2.75rem;
+            margin-bottom: 1.35rem;
         }
 
         .portal-logo {
-            width: 68px;
-            height: 68px;
+            width: 54px;
+            height: 54px;
             background: linear-gradient(145deg, #007aff, #5ac8fa);
-            border-radius: 20px;
+            border-radius: 16px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.85rem;
+            font-size: 1.5rem;
             color: #fff;
-            margin-bottom: 1.15rem;
+            margin-bottom: 0.65rem;
             box-shadow: 0 8px 24px rgba(0, 122, 255, 0.28);
         }
 
         .portal-header h1 {
-            font-size: 2.1rem;
+            font-size: 1.75rem;
             font-weight: 700;
             letter-spacing: -0.03em;
             color: var(--label);
-            margin-bottom: 0.45rem;
+            margin-bottom: 0.25rem;
         }
 
         .portal-header p {
@@ -287,7 +288,7 @@ if ($isLoggedIn && $currentUser) {
         .sys-card {
             background: var(--card);
             border-radius: var(--radius);
-            padding: 2rem 1.6rem;
+            padding: 1.35rem 1.35rem;
             text-decoration: none;
             color: var(--label);
             box-shadow: var(--shadow);
@@ -331,14 +332,14 @@ if ($isLoggedIn && $currentUser) {
         .sys-card.rose .card-label { color: var(--rose); }
 
         .card-icon-wrap {
-            width: 52px;
-            height: 52px;
-            border-radius: 14px;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.35rem;
-            margin-bottom: 1.25rem;
+            font-size: 1.15rem;
+            margin-bottom: 0.9rem;
             transition: transform 0.25s ease;
         }
 
@@ -347,25 +348,25 @@ if ($isLoggedIn && $currentUser) {
         }
 
         .sys-card h2 {
-            font-size: 1.12rem;
+            font-size: 1.06rem;
             font-weight: 700;
             letter-spacing: -0.01em;
-            margin-bottom: 0.5rem;
+            margin-bottom: 0.4rem;
         }
 
         .sys-card p {
-            font-size: 0.86rem;
+            font-size: 0.83rem;
             color: var(--secondary);
-            line-height: 1.5;
+            line-height: 1.45;
             flex-grow: 1;
-            margin-bottom: 1.5rem;
+            margin-bottom: 1rem;
         }
 
         .card-footer {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-top: 1rem;
+            padding-top: 0.75rem;
             border-top: 1px solid var(--separator);
         }
 
@@ -405,11 +406,11 @@ if ($isLoggedIn && $currentUser) {
         /* Footer */
         .portal-footer {
             text-align: center;
-            margin-top: 3rem;
+            margin-top: 1.35rem;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.75rem;
+            gap: 0.5rem;
         }
 
         /* Curtiss Developer Credit Badge (Exact Match to Design) */
@@ -482,107 +483,132 @@ if ($isLoggedIn && $currentUser) {
         }
 
         /* ========================================================
-           PIN LOGIN CONTAINER (Apple-Style)
+           PIN LOGIN CONTAINER (Modern Minimal Fit-to-Screen)
            ======================================================== */
         .pin-wrapper {
             width: 100%;
-            max-width: 360px;
+            max-width: 340px;
             margin: auto;
             text-align: center;
         }
 
         .pin-card {
-            background: #ffffff;
-            border-radius: 28px;
-            padding: 2.5rem 2rem 2rem;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
-            border: 1px solid rgba(0,0,0,0.04);
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 26px;
+            padding: 1.65rem 1.75rem 1.35rem;
+            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+        }
+
+        .pin-brand-icon {
+            width: 46px;
+            height: 46px;
+            background: linear-gradient(135deg, #2563eb 0%, #6366f1 100%);
+            border-radius: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: #fff;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.4);
         }
 
         .pin-dots {
             display: flex;
             justify-content: center;
-            gap: 16px;
-            margin: 2rem 0 1.5rem;
+            gap: 12px;
+            margin: 1.1rem 0 0.65rem;
         }
 
         .pin-dot {
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
-            border: 2px solid #c7c7cc;
-            background: transparent;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
             transition: all 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
 
         .pin-dot.filled {
-            background: #007aff;
-            border-color: #007aff;
-            transform: scale(1.15);
-            box-shadow: 0 2px 8px rgba(0, 122, 255, 0.4);
+            background: #2563eb;
+            border-color: #2563eb;
+            transform: scale(1.18);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
         }
 
         .pin-keypad {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 14px;
-            margin-top: 1rem;
+            gap: 10px 14px;
+            max-width: 224px;
+            margin: 0.45rem auto 0;
         }
 
         .pin-btn {
-            aspect-ratio: 1;
-            width: 68px;
-            height: 68px;
+            width: 56px;
+            height: 56px;
             margin: auto;
             border-radius: 50%;
-            border: none;
-            background: #f2f2f7;
-            color: var(--label);
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #0f172a;
             font-family: inherit;
-            font-size: 1.6rem;
-            font-weight: 500;
+            font-size: 1.35rem;
+            font-weight: 600;
             cursor: pointer;
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            transition: all 0.15s ease;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: all 0.14s ease;
             user-select: none;
             -webkit-user-select: none;
         }
 
         .pin-btn:hover {
-            background: #e5e5ea;
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.1);
         }
 
         .pin-btn:active {
-            background: #007aff;
+            background: #0f172a;
+            border-color: #0f172a;
             color: #fff;
             transform: scale(0.93);
         }
 
         .pin-btn.btn-action {
-            font-size: 1.15rem;
+            font-size: 1rem;
             background: transparent;
-            color: var(--secondary);
+            border-color: transparent;
+            box-shadow: none;
+            color: #64748b;
         }
         .pin-btn.btn-action:hover {
-            background: #f2f2f7;
+            background: #f1f5f9;
+            color: #0f172a;
+            box-shadow: none;
+            transform: none;
         }
 
         .pin-error-alert {
-            min-height: 24px;
-            font-size: 0.85rem;
-            color: #ff3b30;
+            min-height: 20px;
+            font-size: 0.8rem;
+            color: #ef4444;
             font-weight: 500;
-            margin-top: 0.75rem;
+            margin-top: 0.35rem;
             transition: opacity 0.2s ease;
         }
 
         .pin-hint {
-            font-size: 0.78rem;
-            color: var(--tertiary);
-            margin-top: 1.75rem;
+            font-size: 0.72rem;
+            color: #94a3b8;
+            margin-top: 1rem;
         }
 
         /* Shake Animation */
@@ -824,13 +850,12 @@ if ($isLoggedIn && $currentUser) {
      SCREEN 1: 5-DIGIT PIN AUTHENTICATION SCREEN
      ======================================================== -->
 <div class="pin-wrapper fade-up d1">
-    <div class="portal-logo" style="margin-bottom: 1.25rem;">
-        <i class="fa-solid fa-shirt"></i>
-    </div>
-    
     <div class="pin-card" id="pin-card">
-        <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.35rem;">Tiny Togs Portal</h2>
-        <p style="font-size: 0.88rem; color: var(--secondary);">Enter your 5-digit PIN to access systems</p>
+        <div class="pin-brand-icon">
+            <i class="fa-solid fa-shirt"></i>
+        </div>
+        <h2 style="font-size: 1.32rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.2rem;">Tiny Togs Portal</h2>
+        <p style="font-size: 0.82rem; color: var(--secondary); margin-bottom: 0;">Enter your 5-digit PIN to continue</p>
 
         <!-- 5 PIN Dots -->
         <div class="pin-dots" id="pin-dots">

@@ -203,204 +203,164 @@ if (!function_exists('export_link')) {
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="row align-items-center mb-4">
-    <div class="col-md-7">
-        <h2 class="h3 fw-bold mb-1 text-dark">
-            <i class="bi bi-file-earmark-bar-graph text-primary me-2"></i>Financial Reports & Analytics
-        </h2>
-        <p class="text-muted small mb-0">
-            Comprehensive business analytics, divisional breakdowns, and expense auditing.
-        </p>
+<!-- Top Bar: Title + Active Period Chip (Left) & Export/Print Pills (Right) -->
+<div class="tte-ws-topbar mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="tte-ws-pill-chip fw-bold">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 24px; height: 24px; background: rgba(99,102,241,0.12); color: #6366f1;">
+                <i class="bi bi-file-earmark-bar-graph" style="font-size: 0.78rem;"></i>
+            </span>
+            <span>Reports &amp; Analytics</span>
+        </div>
+
+        <div class="tte-ws-pill-chip text-muted">
+            <i class="bi bi-calendar-event text-primary"></i>
+            <strong class="text-dark"><?= e($dateRange['label']) ?></strong>
+        </div>
     </div>
-    <div class="col-md-5 text-md-end mt-3 mt-md-0 d-flex gap-2 justify-content-md-end">
+
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <div class="dropdown">
-            <button class="btn btn-outline-primary btn-sm dropdown-toggle d-inline-flex align-items-center gap-1 shadow-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                <i class="bi bi-download"></i> Export Data
+            <button class="tte-ws-btn-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-download"></i>
+                <span>Export Data</span>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                <li><h6 class="dropdown-header">Choose Export Format</h6></li>
+            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-1" style="border-radius: 0.9rem;">
+                <li><h6 class="dropdown-header small">Choose Export Format</h6></li>
                 <li>
-                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="<?= export_link('xlsx') ?>">
-                        <i class="bi bi-file-earmark-excel text-success fs-5"></i>
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2 small" href="<?= export_link('xlsx') ?>">
+                        <i class="bi bi-file-earmark-excel text-success fs-6"></i>
                         <div>
                             <div class="fw-semibold">Excel Spreadsheet (.xlsx)</div>
-                            <small class="text-muted">Formatted workbook with formulas & totals</small>
+                            <small class="text-muted">Formatted workbook with totals</small>
                         </div>
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="<?= export_link('pdf') ?>">
-                        <i class="bi bi-file-earmark-pdf text-danger fs-5"></i>
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2 small" href="<?= export_link('pdf') ?>">
+                        <i class="bi bi-file-earmark-pdf text-danger fs-6"></i>
                         <div>
                             <div class="fw-semibold">PDF Document (.pdf)</div>
-                            <small class="text-muted">Printable multi-page formatted statement</small>
+                            <small class="text-muted">Printable formatted statement</small>
                         </div>
                     </a>
                 </li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
-                    <a class="dropdown-item d-flex align-items-center gap-2 py-2" href="<?= export_link('csv') ?>">
-                        <i class="bi bi-file-earmark-spreadsheet text-primary fs-5"></i>
+                    <a class="dropdown-item d-flex align-items-center gap-2 py-2 small" href="<?= export_link('csv') ?>">
+                        <i class="bi bi-file-earmark-spreadsheet text-primary fs-6"></i>
                         <div>
                             <div class="fw-semibold">CSV Spreadsheet (.csv)</div>
-                            <small class="text-muted">Universal UTF-8 data export</small>
+                            <small class="text-muted">Universal UTF-8 export</small>
                         </div>
                     </a>
                 </li>
             </ul>
         </div>
-        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 shadow-sm">
-            <i class="bi bi-printer"></i> Print Report
+        <button onclick="window.print()" class="tte-ws-btn-pill dark">
+            <i class="bi bi-printer"></i>
+            <span>Print Report</span>
         </button>
     </div>
 </div>
 
-<!-- Report Navigation Tabs -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body p-2">
-        <ul class="nav nav-pills nav-fill flex-column flex-sm-row gap-1">
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'combined') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'combined', 'division_id' => 0, 'page' => 1]) ?>">
-                    <i class="bi bi-grid-1x2-fill me-1"></i> Combined Summary
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'shop') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'shop', 'division_id' => 1, 'page' => 1]) ?>">
-                    <i class="bi bi-shop me-1 text-primary"></i> Shop Report
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'town') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'town', 'division_id' => 2, 'page' => 1]) ?>">
-                    <i class="bi bi-building me-1 text-info"></i> Town Report
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'cafe') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'cafe', 'division_id' => 3, 'page' => 1]) ?>">
-                    <i class="bi bi-cup-hot me-1 text-warning"></i> Caf&eacute; Report
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'category') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'category', 'page' => 1]) ?>">
-                    <i class="bi bi-tags me-1"></i> Category-wise
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'payment_method') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'payment_method', 'page' => 1]) ?>">
-                    <i class="bi bi-credit-card-2-front me-1"></i> Payment Methods
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'payee') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'payee', 'page' => 1]) ?>">
-                    <i class="bi bi-people me-1"></i> Suppliers & Payees
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link text-truncate <?= ($reportType === 'petty_cash') ? 'active fw-semibold' : 'text-dark' ?>" 
-                   href="<?= report_url(['report' => 'petty_cash', 'page' => 1]) ?>">
-                    <i class="bi bi-wallet2 me-1"></i> Petty Cash Report
-                </a>
-            </li>
-        </ul>
-    </div>
-</div>
+<!-- Compact Report Type Pill Strip + Inline Filters -->
+<div class="tte-card mb-3">
+    <div class="tte-ws-panel-header">
+        <div class="tte-period-pills" role="tablist" aria-label="Report Types">
+            <a class="tte-period-pill <?= ($reportType === 'combined') ? 'active' : '' ?>" href="<?= report_url(['report' => 'combined', 'division_id' => 0, 'page' => 1]) ?>">
+                <i class="bi bi-grid-1x2 me-1"></i>Combined
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'shop') ? 'active' : '' ?>" href="<?= report_url(['report' => 'shop', 'division_id' => 1, 'page' => 1]) ?>">
+                <i class="bi bi-shop me-1"></i>Shop
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'town') ? 'active' : '' ?>" href="<?= report_url(['report' => 'town', 'division_id' => 2, 'page' => 1]) ?>">
+                <i class="bi bi-buildings me-1"></i>Town
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'cafe') ? 'active' : '' ?>" href="<?= report_url(['report' => 'cafe', 'division_id' => 3, 'page' => 1]) ?>">
+                <i class="bi bi-cup-hot me-1"></i>Caf&eacute;
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'category') ? 'active' : '' ?>" href="<?= report_url(['report' => 'category', 'page' => 1]) ?>">
+                <i class="bi bi-tags me-1"></i>Categories
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'payment_method') ? 'active' : '' ?>" href="<?= report_url(['report' => 'payment_method', 'page' => 1]) ?>">
+                <i class="bi bi-credit-card-2-front me-1"></i>Methods
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'payee') ? 'active' : '' ?>" href="<?= report_url(['report' => 'payee', 'page' => 1]) ?>">
+                <i class="bi bi-people me-1"></i>Payees
+            </a>
+            <a class="tte-period-pill <?= ($reportType === 'petty_cash') ? 'active' : '' ?>" href="<?= report_url(['report' => 'petty_cash', 'page' => 1]) ?>">
+                <i class="bi bi-wallet2 me-1"></i>Petty Cash
+            </a>
+        </div>
 
-<!-- Filters Bar Card -->
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-end" id="filterForm">
+        <form method="GET" action="index.php" class="tte-ws-filters" id="filterForm">
             <input type="hidden" name="report" value="<?= e($reportType) ?>">
 
-            <!-- Date Preset -->
-            <div class="col-md-3 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Time Period</label>
-                <select name="period" id="periodSelect" class="form-select form-select-sm" onchange="toggleCustomDates()">
+            <label class="tte-ws-filter-pill">
+                <span>PERIOD:</span>
+                <select name="period" id="periodSelect" onchange="toggleCustomDates(); if(this.value !== 'custom') this.form.submit();">
                     <option value="today" <?= ($period === 'today') ? 'selected' : '' ?>>Today</option>
                     <option value="yesterday" <?= ($period === 'yesterday') ? 'selected' : '' ?>>Yesterday</option>
                     <option value="this_week" <?= ($period === 'this_week') ? 'selected' : '' ?>>This Week</option>
                     <option value="this_month" <?= ($period === 'this_month') ? 'selected' : '' ?>>This Month</option>
                     <option value="previous_month" <?= ($period === 'previous_month') ? 'selected' : '' ?>>Previous Month</option>
-                    <option value="custom" <?= ($period === 'custom') ? 'selected' : '' ?>>Custom Range...</option>
+                    <option value="custom" <?= ($period === 'custom') ? 'selected' : '' ?>>Custom...</option>
                 </select>
-            </div>
+            </label>
 
-            <!-- Custom Date Range Inputs -->
-            <div class="col-md-2 col-sm-6 <?= ($period === 'custom') ? '' : 'd-none' ?>" id="customStartWrap">
-                <label class="form-label small fw-semibold text-muted mb-1">From Date</label>
-                <input type="date" name="custom_start" class="form-select form-select-sm" value="<?= e($startDate) ?>">
-            </div>
-            <div class="col-md-2 col-sm-6 <?= ($period === 'custom') ? '' : 'd-none' ?>" id="customEndWrap">
-                <label class="form-label small fw-semibold text-muted mb-1">To Date</label>
-                <input type="date" name="custom_end" class="form-select form-select-sm" value="<?= e($endDate) ?>">
-            </div>
+            <label class="tte-ws-filter-pill <?= ($period === 'custom') ? '' : 'd-none' ?>" id="customStartWrap">
+                <span>FROM:</span>
+                <input type="date" name="custom_start" value="<?= e($startDate) ?>">
+            </label>
+            <label class="tte-ws-filter-pill <?= ($period === 'custom') ? '' : 'd-none' ?>" id="customEndWrap">
+                <span>TO:</span>
+                <input type="date" name="custom_end" value="<?= e($endDate) ?>">
+            </label>
 
-            <!-- Division Filter (where relevant) -->
             <?php if (in_array($reportType, ['category', 'payment_method', 'payee'])): ?>
-            <div class="col-md-2 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Division</label>
-                <select name="division_id" class="form-select form-select-sm">
-                    <option value="0" <?= ($divisionId === 0) ? 'selected' : '' ?>>All Divisions</option>
-                    <?php foreach ($divisions as $d): ?>
-                        <option value="<?= (int)$d['id'] ?>" <?= ($divisionId === (int)$d['id']) ? 'selected' : '' ?>>
-                            <?= e($d['name']) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
+                <label class="tte-ws-filter-pill">
+                    <span>DIV:</span>
+                    <select name="division_id">
+                        <option value="0" <?= ($divisionId === 0) ? 'selected' : '' ?>>All</option>
+                        <?php foreach ($divisions as $d): ?>
+                            <option value="<?= (int)$d['id'] ?>" <?= ($divisionId === (int)$d['id']) ? 'selected' : '' ?>>
+                                <?= e($d['name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
             <?php elseif (in_array($reportType, ['shop', 'town', 'cafe'])): ?>
                 <input type="hidden" name="division_id" value="<?= (int)$divisionId ?>">
             <?php endif; ?>
 
-            <!-- Payment Method Filter (for category/combined/division reports) -->
             <?php if (in_array($reportType, ['combined', 'shop', 'town', 'cafe', 'category'])): ?>
-            <div class="col-md-2 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Payment Method</label>
-                <select name="payment_method" class="form-select form-select-sm">
-                    <option value="">All Methods</option>
-                    <option value="Cash" <?= ($paymentMethod === 'Cash') ? 'selected' : '' ?>>Cash</option>
-                    <option value="Bank Transfer" <?= ($paymentMethod === 'Bank Transfer') ? 'selected' : '' ?>>Bank Transfer</option>
-                    <option value="Cheque" <?= ($paymentMethod === 'Cheque') ? 'selected' : '' ?>>Cheque</option>
-                    <option value="Petty Cash" <?= ($paymentMethod === 'Petty Cash') ? 'selected' : '' ?>>Petty Cash</option>
-                </select>
-            </div>
+                <label class="tte-ws-filter-pill">
+                    <span>METHOD:</span>
+                    <select name="payment_method">
+                        <option value="">All</option>
+                        <option value="Cash" <?= ($paymentMethod === 'Cash') ? 'selected' : '' ?>>Cash</option>
+                        <option value="Bank Transfer" <?= ($paymentMethod === 'Bank Transfer') ? 'selected' : '' ?>>Bank Transfer</option>
+                        <option value="Cheque" <?= ($paymentMethod === 'Cheque') ? 'selected' : '' ?>>Cheque</option>
+                        <option value="Petty Cash" <?= ($paymentMethod === 'Petty Cash') ? 'selected' : '' ?>>Petty Cash</option>
+                    </select>
+                </label>
             <?php endif; ?>
 
-            <!-- Search box -->
             <?php if ($reportType !== 'petty_cash'): ?>
-            <div class="col-md-2 col-sm-6">
-                <label class="form-label small fw-semibold text-muted mb-1">Search Records</label>
-                <input type="text" name="search" class="form-control form-control-sm" placeholder="Payee, Cheque, Desc..." value="<?= e($search) ?>">
-            </div>
+                <label class="tte-ws-filter-pill">
+                    <i class="bi bi-search"></i>
+                    <input type="text" name="search" placeholder="Search..." value="<?= e($search) ?>">
+                </label>
             <?php endif; ?>
 
-            <!-- Action buttons -->
-            <div class="col-md-auto d-flex gap-1 ms-auto">
-                <button type="submit" class="btn btn-primary btn-sm px-3 shadow-sm">
-                    <i class="bi bi-funnel-fill me-1"></i> Filter
-                </button>
-                <a href="index.php?report=<?= e($reportType) ?>" class="btn btn-outline-secondary btn-sm" title="Reset Filters">
-                    <i class="bi bi-arrow-counterclockwise"></i>
-                </a>
-            </div>
+            <button type="submit" class="tte-ws-btn-pill dark py-1 px-3" style="font-size: 0.75rem;">
+                Apply
+            </button>
+            <a href="index.php?report=<?= e($reportType) ?>" class="tte-ws-btn-pill py-1 px-2 text-muted" style="font-size: 0.75rem;" title="Reset Filters">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </a>
         </form>
-
-        <div class="d-flex align-items-center justify-content-between mt-2 pt-2 border-top">
-            <span class="badge bg-light text-dark border">
-                <i class="bi bi-calendar-event me-1 text-primary"></i> 
-                Active Date Range: <strong><?= e($dateRange['label']) ?></strong>
-            </span>
-            <?php if (!empty($search) || !empty($paymentMethod) || ($divisionId > 0 && in_array($reportType, ['category', 'payment_method', 'payee']))): ?>
-                <span class="small text-muted">
-                    <i class="bi bi-info-circle me-1"></i> Custom filters applied
-                </span>
-            <?php endif; ?>
-        </div>
     </div>
 </div>
 
@@ -531,14 +491,14 @@ function toggleCustomDates() {
     </div>
 
     <!-- Category Breakdown Summary Table -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
             <h5 class="card-title h6 fw-bold mb-0">Top Expense Categories (Combined)</h5>
             <a href="<?= report_url(['report' => 'category']) ?>" class="btn btn-sm btn-outline-primary">View All Categories &rarr;</a>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Category</th>
@@ -669,13 +629,13 @@ function toggleCustomDates() {
     </div>
 
     <!-- Category Breakdown Table for this Division -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3">
             <h5 class="card-title h6 fw-bold mb-0"><?= e($divName) ?> Category Breakdown</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Category</th>
@@ -757,13 +717,13 @@ function toggleCustomDates() {
     </div>
 
     <!-- Category Table -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3">
             <h5 class="card-title h6 fw-bold mb-0">Detailed Category Breakdown</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
@@ -839,13 +799,13 @@ function toggleCustomDates() {
         <?php endforeach; ?>
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3">
             <h5 class="card-title h6 fw-bold mb-0">Payment Methods Summary</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Payment Method</th>
@@ -924,13 +884,13 @@ function toggleCustomDates() {
     </div>
 
     <!-- Payee Breakdown Table -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3">
             <h5 class="card-title h6 fw-bold mb-0">Supplier / Payee Expenditure Register</h5>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
@@ -1092,7 +1052,7 @@ function toggleCustomDates() {
     <?php endif; ?>
 
     <!-- Petty Cash Ledger Table -->
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3">
             <h5 class="card-title h6 fw-bold mb-0">
                 <?= !empty($pettyCashReport['is_overview']) ? 'Petty Cash Chronological Ledger (Per-Division Running Balances)' : e($pettyCashReport['division_name']) . ' Petty Cash Chronological Ledger (Period)' ?>
@@ -1100,7 +1060,7 @@ function toggleCustomDates() {
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>Date</th>
@@ -1165,7 +1125,7 @@ function toggleCustomDates() {
 <!-- PAGINATED EXPENSE REGISTER TABLE (FOR ALL EXPENSE REPORTS)     -->
 <!-- ============================================================= -->
 <?php if ($expensesRegister !== null): ?>
-    <div class="card border-0 shadow-sm mb-4">
+    <div class="tte-card mb-4">
         <div class="card-header bg-white border-0 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <h5 class="card-title h6 fw-bold mb-0">Filtered Expense Register</h5>
@@ -1182,7 +1142,7 @@ function toggleCustomDates() {
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+                <table class="table table-hover tte-table-zebra align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>
@@ -1422,3 +1382,4 @@ document.addEventListener('DOMContentLoaded', function() {
 require __DIR__ . '/../includes/bottom_nav.php';
 require __DIR__ . '/../includes/footer.php';
 ?>
+

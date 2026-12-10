@@ -107,16 +107,16 @@ function validate_expense_input(array $input, int $divisionId = 1): array {
         $data['expense_date'] = date('Y-m-d', strtotime($date));
     }
 
-    // 2. Category
+    // 2. Category (Unified across all divisions)
     $categoryId = (int)($input['category_id'] ?? 0);
     $db = getDb();
     $stmtCat = $db->prepare("
         SELECT id, category_name 
         FROM expense_categories 
-        WHERE id = :id AND division_id = :div AND is_active = 1 
+        WHERE id = :id AND is_active = 1 
         LIMIT 1
     ");
-    $stmtCat->execute([':id' => $categoryId, ':div' => $divisionId]);
+    $stmtCat->execute([':id' => $categoryId]);
     $cat = $stmtCat->fetch();
     if (!$cat) {
         $errors['category_id'] = 'Please select a valid active category.';

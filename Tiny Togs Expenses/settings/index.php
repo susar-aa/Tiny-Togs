@@ -5,9 +5,13 @@
  */
 
 $pageTitle = 'Application Settings';
+require_once __DIR__ . '/../includes/session.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/auth.php';
+require_login();
+
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/settings_service.php';
-require_login();
 
 $errors = [];
 $settings = get_all_settings();
@@ -58,142 +62,134 @@ try {
 }
 ?>
 
-<div class="row align-items-center mb-4">
-    <div class="col-md-7">
-        <h2 class="h4 fw-bold mb-1 text-dark">
-            <i class="bi bi-gear-fill text-primary me-2"></i> Application Settings
-        </h2>
-        <p class="text-secondary small mb-0">Configure general branding, regional currency formats, date conventions, and timezone.</p>
+<!-- Top Bar -->
+<div class="tte-ws-topbar mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <div class="tte-ws-pill-chip fw-bold">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 24px; height: 24px; background: rgba(99,102,241,0.12); color: #6366f1;">
+                <i class="bi bi-gear" style="font-size: 0.8rem;"></i>
+            </span>
+            <span>Application Settings</span>
+        </div>
+
+        <span class="tte-ws-pill-chip text-muted">
+            <i class="bi bi-shield-lock text-success"></i>
+            <span>Single-Admin System</span>
+        </span>
     </div>
-    <div class="col-md-5 text-md-end mt-3 mt-md-0">
-        <a href="<?= e(BASE_URL) ?>/dashboard/index.php" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i> Return to Dashboard
+
+    <div class="d-flex align-items-center gap-2">
+        <a href="<?= e(BASE_URL) ?>/dashboard/index.php" class="tte-ws-btn-pill">
+            <i class="bi bi-arrow-left"></i>
+            <span>Dashboard</span>
         </a>
     </div>
 </div>
 
-<div class="row g-4">
+<div class="row g-3">
     <!-- Main Settings Form -->
     <div class="col-lg-8">
-        <div class="card tte-card shadow-sm border-0">
-            <div class="card-header bg-white border-bottom py-3">
-                <div class="d-flex align-items-center justify-content-between">
-                    <h5 class="card-title fw-bold mb-0 text-dark">
-                        <i class="bi bi-sliders me-2 text-primary"></i> General Configuration
-                    </h5>
-                    <span class="badge bg-light text-secondary border">Single-Admin System</span>
-                </div>
+        <div class="tte-card">
+            <div class="tte-card-header d-flex align-items-center justify-content-between">
+                <span style="font-size: 0.92rem;">General Configuration</span>
+                <span class="text-muted small fw-normal">Regional &amp; display preferences</span>
             </div>
-            <div class="card-body p-4">
+            <div class="card-body">
                 <form method="POST" action="<?= e(BASE_URL) ?>/settings/index.php" novalidate>
                     <?= csrf_field() ?>
 
-                    <!-- Application Name -->
-                    <div class="mb-3">
-                        <label for="app_name" class="form-label fw-semibold text-dark">
-                            Application Name <span class="text-danger">*</span>
-                        </label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light text-secondary"><i class="bi bi-app-indicator"></i></span>
-                            <input type="text" class="form-control <?= isset($errors['app_name']) ? 'is-invalid' : '' ?>" 
-                                   id="app_name" name="app_name" 
-                                   value="<?= e($settings['app_name'] ?? 'Shop Expense Management System') ?>" 
+                    <div class="row g-3 g-md-4">
+                        <!-- Application Name -->
+                        <div class="col-12">
+                            <label for="app_name" class="form-label">
+                                Application Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control <?= isset($errors['app_name']) ? 'is-invalid' : '' ?>"
+                                   id="app_name" name="app_name"
+                                   value="<?= e($settings['app_name'] ?? 'Shop Expense Management System') ?>"
                                    maxlength="100" required>
                             <?php if (isset($errors['app_name'])): ?>
                                 <div class="invalid-feedback"><?= e($errors['app_name']) ?></div>
                             <?php endif; ?>
+                            <div class="form-text small text-muted">Displayed on reports, exports, window headers, and navigation.</div>
                         </div>
-                        <div class="form-text small text-muted">Displayed on reports, exports, window headers, and navigation bars.</div>
-                    </div>
 
-                    <!-- Currency Settings Row -->
-                    <div class="row g-3 mb-3">
+                        <!-- Currency Code -->
                         <div class="col-md-6">
-                            <label for="currency_code" class="form-label fw-semibold text-dark">
+                            <label for="currency_code" class="form-label">
                                 Currency Code <span class="text-danger">*</span>
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light text-secondary"><i class="bi bi-cash-coin"></i></span>
-                                <input type="text" class="form-control text-uppercase <?= isset($errors['currency_code']) ? 'is-invalid' : '' ?>" 
-                                       id="currency_code" name="currency_code" 
-                                       value="<?= e($settings['currency_code'] ?? 'LKR') ?>" 
-                                       maxlength="10" required>
-                                <?php if (isset($errors['currency_code'])): ?>
-                                    <div class="invalid-feedback"><?= e($errors['currency_code']) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="form-text small text-muted">Standard 3-letter currency abbreviation (e.g. <code>LKR</code>).</div>
+                            <input type="text" class="form-control text-uppercase <?= isset($errors['currency_code']) ? 'is-invalid' : '' ?>"
+                                   id="currency_code" name="currency_code"
+                                   value="<?= e($settings['currency_code'] ?? 'LKR') ?>"
+                                   maxlength="10" required>
+                            <?php if (isset($errors['currency_code'])): ?>
+                                <div class="invalid-feedback"><?= e($errors['currency_code']) ?></div>
+                            <?php endif; ?>
+                            <div class="form-text small text-muted">3-letter code (e.g. <code>LKR</code>).</div>
                         </div>
 
+                        <!-- Currency Symbol -->
                         <div class="col-md-6">
-                            <label for="currency_symbol" class="form-label fw-semibold text-dark">
+                            <label for="currency_symbol" class="form-label">
                                 Currency Symbol / Prefix <span class="text-danger">*</span>
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light text-secondary"><i class="bi bi-tag"></i></span>
-                                <input type="text" class="form-control <?= isset($errors['currency_symbol']) ? 'is-invalid' : '' ?>" 
-                                       id="currency_symbol" name="currency_symbol" 
-                                       value="<?= e($settings['currency_symbol'] ?? 'Rs.') ?>" 
-                                       maxlength="10" required>
-                                <?php if (isset($errors['currency_symbol'])): ?>
-                                    <div class="invalid-feedback"><?= e($errors['currency_symbol']) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="form-text small text-muted">Prefix used on financial tables and widgets (e.g. <code>Rs.</code>).</div>
+                            <input type="text" class="form-control <?= isset($errors['currency_symbol']) ? 'is-invalid' : '' ?>"
+                                   id="currency_symbol" name="currency_symbol"
+                                   value="<?= e($settings['currency_symbol'] ?? 'Rs.') ?>"
+                                   maxlength="10" required>
+                            <?php if (isset($errors['currency_symbol'])): ?>
+                                <div class="invalid-feedback"><?= e($errors['currency_symbol']) ?></div>
+                            <?php endif; ?>
+                            <div class="form-text small text-muted">Prefix on tables &amp; cards (e.g. <code>Rs.</code>).</div>
                         </div>
-                    </div>
 
-                    <!-- Date Format & Timezone Row -->
-                    <div class="row g-3 mb-4">
+                        <!-- Date Display Format -->
                         <div class="col-md-6">
-                            <label for="date_format" class="form-label fw-semibold text-dark">
+                            <label for="date_format" class="form-label">
                                 Date Display Format <span class="text-danger">*</span>
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light text-secondary"><i class="bi bi-calendar-event"></i></span>
-                                <select class="form-select <?= isset($errors['date_format']) ? 'is-invalid' : '' ?>" 
-                                        id="date_format" name="date_format" required>
-                                    <?php foreach ($dateFormats as $fmtKey => $fmtLabel): ?>
-                                        <option value="<?= e($fmtKey) ?>" <?= ($settings['date_format'] === $fmtKey) ? 'selected' : '' ?>>
-                                            <?= e($fmtLabel) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <?php if (isset($errors['date_format'])): ?>
-                                    <div class="invalid-feedback"><?= e($errors['date_format']) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="form-text small text-muted">Date layout format across tables and PDF headers.</div>
+                            <select class="form-select <?= isset($errors['date_format']) ? 'is-invalid' : '' ?>"
+                                    id="date_format" name="date_format" required>
+                                <?php foreach ($dateFormats as $fmtKey => $fmtLabel): ?>
+                                    <option value="<?= e($fmtKey) ?>" <?= ($settings['date_format'] === $fmtKey) ? 'selected' : '' ?>>
+                                        <?= e($fmtLabel) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (isset($errors['date_format'])): ?>
+                                <div class="invalid-feedback"><?= e($errors['date_format']) ?></div>
+                            <?php endif; ?>
+                            <div class="form-text small text-muted">Used across tables and PDF headers.</div>
                         </div>
 
+                        <!-- System Timezone -->
                         <div class="col-md-6">
-                            <label for="timezone" class="form-label fw-semibold text-dark">
+                            <label for="timezone" class="form-label">
                                 System Timezone <span class="text-danger">*</span>
                             </label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light text-secondary"><i class="bi bi-globe2"></i></span>
-                                <select class="form-select <?= isset($errors['timezone']) ? 'is-invalid' : '' ?>" 
-                                        id="timezone" name="timezone" required>
-                                    <?php foreach ($timezones as $tzKey => $tzLabel): ?>
-                                        <option value="<?= e($tzKey) ?>" <?= ($settings['timezone'] === $tzKey) ? 'selected' : '' ?>>
-                                            <?= e($tzLabel) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <?php if (isset($errors['timezone'])): ?>
-                                    <div class="invalid-feedback"><?= e($errors['timezone']) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <div class="form-text small text-muted">Standard timezone for date calculation and timestamps.</div>
+                            <select class="form-select <?= isset($errors['timezone']) ? 'is-invalid' : '' ?>"
+                                    id="timezone" name="timezone" required>
+                                <?php foreach ($timezones as $tzKey => $tzLabel): ?>
+                                    <option value="<?= e($tzKey) ?>" <?= ($settings['timezone'] === $tzKey) ? 'selected' : '' ?>>
+                                        <?= e($tzLabel) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (isset($errors['timezone'])): ?>
+                                <div class="invalid-feedback"><?= e($errors['timezone']) ?></div>
+                            <?php endif; ?>
+                            <div class="form-text small text-muted">Timezone for date calculations and logs.</div>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                    <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top" style="border-color: #f2f3f8 !important;">
                         <span class="text-muted small">
-                            <i class="bi bi-info-circle me-1"></i> Changes will be recorded in the audit trail.
+                            <i class="bi bi-shield-check text-primary me-1"></i>Changes are recorded in the audit trail.
                         </span>
-                        <button type="submit" class="btn btn-primary px-4 fw-medium">
-                            <i class="bi bi-check-lg me-1"></i> Save Settings
+                        <button type="submit" class="tte-ws-btn-pill dark px-4">
+                            <i class="bi bi-check-lg"></i>
+                            <span>Save Settings</span>
                         </button>
                     </div>
                 </form>
@@ -202,71 +198,61 @@ try {
     </div>
 
     <!-- Live Preview & Diagnostic Sidebar -->
-    <div class="col-lg-4">
+    <div class="col-lg-4 d-flex flex-column gap-3">
         <!-- Live Format Preview Card -->
-        <div class="card tte-card shadow-sm border-0 mb-4">
-            <div class="card-header bg-white border-bottom py-3">
-                <h6 class="card-title fw-bold mb-0 text-dark">
-                    <i class="bi bi-eye text-primary me-2"></i> Live Format Preview
-                </h6>
+        <div class="tte-card">
+            <div class="tte-card-header">
+                <span style="font-size: 0.92rem;">Live Format Preview</span>
             </div>
-            <div class="card-body p-3">
-                <div class="mb-3">
-                    <div class="text-muted small">Current Date Render:</div>
-                    <div class="fw-bold fs-6 text-dark mt-1">
-                        <i class="bi bi-calendar3 text-muted me-1"></i>
-                        <?= e(format_date(date('Y-m-d'))) ?>
+            <div class="card-body">
+                <div class="tte-pc-breakdown small">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Date Render</span>
+                        <span class="fw-semibold text-dark"><?= e(format_date(date('Y-m-d'))) ?></span>
                     </div>
-                </div>
-                <div class="mb-3">
-                    <div class="text-muted small">Currency Display Render:</div>
-                    <div class="fw-bold fs-6 text-success mt-1">
-                        <i class="bi bi-tag-fill me-1"></i>
-                        <?= e(format_currency(25480.50, 2, true)) ?>
-                        <span class="text-secondary small fw-normal">(<?= e($settings['currency_code']) ?>)</span>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Currency Render</span>
+                        <span class="fw-bold text-success tabular-nums">
+                            <?= e(format_currency(25480.50, 2, true)) ?>
+                            <span class="text-muted fw-normal">(<?= e($settings['currency_code']) ?>)</span>
+                        </span>
                     </div>
-                </div>
-                <div>
-                    <div class="text-muted small">Local Timezone Clock:</div>
-                    <div class="fw-bold fs-6 text-dark mt-1">
-                        <i class="bi bi-clock-history text-muted me-1"></i>
-                        <?= date('Y-m-d H:i:s') ?>
-                        <span class="badge bg-secondary-subtle text-secondary small ms-1"><?= e($settings['timezone']) ?></span>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Local Clock</span>
+                        <span class="fw-semibold text-dark tabular-nums"><?= date('Y-m-d H:i') ?></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Timezone</span>
+                        <span class="badge bg-light text-secondary border"><?= e($settings['timezone']) ?></span>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- System & Environment Diagnostics -->
-        <div class="card tte-card shadow-sm border-0">
-            <div class="card-header bg-white border-bottom py-3">
-                <h6 class="card-title fw-bold mb-0 text-dark">
-                    <i class="bi bi-cpu text-primary me-2"></i> Environment Diagnostics
-                </h6>
+        <div class="tte-card">
+            <div class="tte-card-header">
+                <span style="font-size: 0.92rem;">Environment Diagnostics</span>
             </div>
-            <div class="card-body p-3 small">
-                <ul class="list-unstyled mb-0">
-                    <li class="py-1 d-flex justify-content-between">
-                        <span class="text-muted">PHP Engine:</span>
-                        <span class="fw-medium font-monospace"><?= e($phpVersion) ?></span>
-                    </li>
-                    <li class="py-1 d-flex justify-content-between border-top">
-                        <span class="text-muted">Database Server:</span>
-                        <span class="fw-medium font-monospace text-truncate" style="max-width: 170px;" title="<?= e($dbInfo) ?>"><?= e($dbInfo) ?></span>
-                    </li>
-                    <li class="py-1 d-flex justify-content-between border-top">
-                        <span class="text-muted">Database Name:</span>
-                        <span class="fw-medium font-monospace"><?= e(DB_NAME) ?></span>
-                    </li>
-                    <li class="py-1 d-flex justify-content-between border-top">
-                        <span class="text-muted">App Environment:</span>
-                        <span class="badge bg-success-subtle text-success">Local XAMPP</span>
-                    </li>
-                    <li class="py-1 d-flex justify-content-between border-top">
-                        <span class="text-muted">Audit Protection:</span>
+            <div class="card-body">
+                <div class="tte-pc-breakdown small">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">PHP Engine</span>
+                        <span class="fw-medium font-monospace text-dark"><?= e($phpVersion) ?></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Database Server</span>
+                        <span class="fw-medium font-monospace text-dark text-truncate" style="max-width: 170px;" title="<?= e($dbInfo) ?>"><?= e($dbInfo) ?></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Database Name</span>
+                        <span class="fw-medium font-monospace text-dark"><?= e(DB_NAME) ?></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center pt-1 border-top" style="border-color: #e6e9f2 !important;">
+                        <span class="text-muted">Audit Protection</span>
                         <span class="badge bg-primary-subtle text-primary">Immutable Logs</span>
-                    </li>
-                </ul>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

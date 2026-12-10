@@ -38,11 +38,16 @@ function clean_input(?string $input): string {
  * @return void
  */
 function redirect(string $path): void {
-    if (strpos($path, 'http://') === 0 || strpos($path, 'https://') === 0) {
-        header("Location: " . $path);
-    } else {
-        $url = BASE_URL . '/' . ltrim($path, '/');
+    $url = (strpos($path, 'http://') === 0 || strpos($path, 'https://') === 0)
+        ? $path
+        : BASE_URL . '/' . ltrim($path, '/');
+
+    if (!headers_sent()) {
         header("Location: " . $url);
+    } else {
+        $safeUrl = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
+        echo "<script>window.location.href='{$safeUrl}';</script>";
+        echo "<noscript><meta http-equiv=\"refresh\" content=\"0;url={$safeUrl}\"></noscript>";
     }
     exit;
 }
